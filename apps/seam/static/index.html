@@ -25,7 +25,7 @@
     --bg: #FAFBFA;
     --app-bg: #FFFFFF;
     --sidebar-bg: #EEF2EE;
-    --chat-bg: #F7F9F7;
+    --chat-bg: #FFFFFF;
     --panel-bg: #E7ECE7;
     --border: #CBD3CD;
     --rail-border: #B9C4BC;
@@ -64,6 +64,8 @@
   .top-bar-brand { display: flex; align-items: center; gap: 9px; }
   .top-bar-brand .mend-mark { display: block; flex-shrink: 0; }
   .top-bar-brand .brand-name { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .top-bar-brand .brand-wordmark { display: block; height: 34px; width: auto; flex-shrink: 0; }
+  @media (max-width: 600px) { .top-bar-brand .brand-wordmark { height: 26px; } }
   .privacy-chip {
     position: relative;
     display: inline-flex; align-items: center; gap: 6px;
@@ -94,7 +96,7 @@
   }
   #sidebar-toggle {
     width: 28px; height: 28px; border-radius: 999px; flex-shrink: 0;
-    background: var(--panel-bg); color: var(--ink);
+    background: transparent; color: var(--ink);
     display: none; align-items: center; justify-content: center;
     font-size: 15px; cursor: pointer; border: none;
   }
@@ -567,81 +569,45 @@
   }
   #joint-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
-  /* Pre-use tester gate: shown once per browser before anything else is
-     interactive (z-index above every other overlay). Merges what used to
-     be two separate steps -- seam-story.html's own "read this first"
-     modal and the standalone survey.html -- into one blocking screen
-     inside Seam itself, so a tester can't skip past the instructions
-     without landing in survey.html at all (seam-story.html's
-     pre-story modal still exists for context on that page, this is the
-     actual gate). Submits the same trimmed set of fields survey.html
-     posts to /api/survey, just four of its nine questions -- the signal
-     worth gating on, not the full post-use survey. */
-  #gate-overlay {
-    display: none; position: fixed; inset: 0; background: rgba(23, 55, 46, 0.55);
-    align-items: flex-start; justify-content: center; z-index: 50; overflow-y: auto;
-    padding: 40px 16px;
+  /* Waiting room: covers the app on every visit, sitting 32px in from each
+     edge with the page background showing around it, while the first
+     fetches settle. Replaces the old tester gate (intro + up-front survey):
+     nobody is asked anything before they've used the product. It's the
+     same on every visit because nothing here remembers who's been before. */
+  #waiting-room {
+    display: none; position: fixed; inset: 0; z-index: 50;
+    background: var(--stage-bg); padding: 32px; box-sizing: border-box;
   }
-  #gate-overlay.open { display: flex; }
-  #gate-modal {
-    width: 600px; max-width: 100%; background: var(--app-bg); border-radius: 18px;
-    box-shadow: 0 24px 60px rgba(23,55,46,0.32); display: flex; flex-direction: column;
-    overflow: hidden;
+  #waiting-room.open { display: block; }
+  #waiting-room .wr-modal {
+    height: 100%; border-radius: 24px; background: var(--app-bg);
+    box-shadow: 0 24px 60px -28px rgba(23,55,46,.28);
+    display: flex; align-items: center; justify-content: center;
+    overflow-y: auto; padding: 32px 20px; box-sizing: border-box;
   }
-  #gate-modal .gate-tabs { display: flex; gap: 4px; padding: 16px 28px 0; position: relative; z-index: 2; }
-  #gate-modal .gate-tab {
-    flex: 1; font: inherit; font-weight: 700; font-size: 12.5px; color: var(--muted);
-    background: var(--panel-bg); border: 1px solid var(--border); border-radius: 12px 12px 0 0;
-    padding: 10px 14px 9px; margin-bottom: -1px; cursor: pointer;
+  #waiting-room .wr-col { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; text-align: center; margin: auto 0; }
+  #waiting-room .wr-logo { display: block; height: 72px; width: auto; opacity: .55; transition: opacity .8s ease; }
+  #waiting-room.ready .wr-logo { opacity: 1; }
+  #waiting-room h1 { margin: 32px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+  #waiting-room .wr-lede { margin: 10px 0 0; font-size: 15.5px; line-height: 1.55; color: var(--muted); }
+  #waiting-room h2 { margin: 36px 0 0; align-self: stretch; text-align: left; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  #waiting-room .wr-steps { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; text-align: left; align-self: stretch; }
+  #waiting-room .wr-steps li { display: flex; align-items: flex-start; gap: 14px; font-size: 15px; line-height: 1.5; color: var(--ink); }
+  #waiting-room .wr-num { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-pink-bg); font-size: 12.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  #waiting-room .wr-start {
+    margin-top: 36px; align-self: stretch; height: 52px; border-radius: 14px; border: none;
+    background: rgba(23,55,46,.12); color: var(--muted); font: inherit; font-weight: 700; font-size: 15px; cursor: default;
   }
-  #gate-modal .gate-tab.sel { background: var(--app-bg); color: var(--ink); border-bottom-color: var(--app-bg); }
-  #gate-modal .gate-pane[hidden] { display: none; }
-  #gate-modal .gate-head { padding: 16px 28px 12px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); position: relative; z-index: 1; }
-  #gate-modal .gate-brand { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-  #gate-modal .gate-brand .brand-name { font-size: 15px; font-weight: 800; color: var(--ink); }
-  #gate-modal .gate-tag {
-    display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .04em;
-    text-transform: uppercase; color: #B9872C; background: #FBF2DC;
-    padding: 4px 10px; border-radius: 999px; margin-bottom: 12px;
-  }
-  #gate-modal h1 { margin: 0 0 8px; font-size: 20px; font-weight: 800; color: var(--ink); line-height: 1.25; }
-  #gate-modal .gate-sub { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
-  #gate-modal .gate-body { padding: 14px 28px; }
-  #gate-modal .gate-about { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.5; }
-  #gate-modal .gate-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: step; }
-  #gate-modal .gate-steps > li { counter-increment: step; display: flex; gap: 12px; align-items: flex-start; }
-  #gate-modal .gate-steps > li::before {
-    content: counter(step); flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
-    background: var(--ink); color: #fff; font-weight: 800; font-size: 12px;
-    display: flex; align-items: center; justify-content: center; margin-top: 1px;
-  }
-  #gate-modal .gate-steps b { display: block; font-size: 14px; color: var(--ink); font-weight: 700; }
-  #gate-modal .gate-steps span { font-size: 13px; color: var(--muted); line-height: 1.5; }
-  #gate-modal .gate-try-examples { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-  #gate-modal .gate-try-examples .intro-example { padding: 8px 12px; font-size: 12.5px; }
-  #gate-modal .gate-q { margin-bottom: 16px; }
-  #gate-modal .gate-q:last-child { margin-bottom: 0; }
-  #gate-modal .gate-q-label { font-weight: 700; font-size: 12.5px; margin-bottom: 8px; color: var(--ink); }
-  #gate-modal .choice-row { display: flex; flex-wrap: wrap; gap: 6px; }
-  #gate-modal .choice {
-    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
-    padding: 6px 12px 6px 10px; border-radius: 999px; border: 1px solid var(--rail-border);
-    color: var(--muted); background: var(--bg); cursor: pointer;
-  }
-  #gate-modal .choice.sel { background: var(--ink); color: #F6F1E7; border-color: var(--ink); }
-  #gate-modal .choice input { position: absolute; opacity: 0; pointer-events: none; }
-  #gate-modal .gate-error { display: none; font-size: 12.5px; color: #b3261e; margin: -8px 0 14px; }
-  #gate-modal .gate-error.show { display: block; }
-  #gate-modal .gate-foot { padding: 14px 28px 18px; border-top: 1px solid var(--border); }
-  #gate-modal .gate-submit {
-    width: 100%; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px;
-    padding: 13px; border: none; border-radius: 999px; cursor: pointer; font-family: inherit;
-  }
-  #gate-modal .gate-submit:disabled { opacity: .55; cursor: default; }
-  #gate-modal .gate-skip {
-    display: block; width: 100%; background: none; border: none; cursor: pointer;
-    font-family: inherit; font-size: 12.5px; color: var(--muted); text-decoration: underline;
-    padding: 10px 0 0; text-align: center;
+  #waiting-room.ready .wr-start { background: var(--ink); color: #fff; cursor: pointer; }
+  #waiting-room.ready .wr-start:hover { background: #0f2a22; }
+  #waiting-room .wr-trust { margin-top: 22px; align-self: stretch; display: flex; flex-direction: column; gap: 8px; text-align: left; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  #waiting-room .wr-trust div { display: flex; align-items: flex-start; gap: 8px; }
+  #waiting-room .wr-trust svg { flex-shrink: 0; margin-top: 3px; }
+  #waiting-room .wr-trust b { color: var(--ink); }
+  @media (max-width: 600px) {
+    #waiting-room { padding: 16px; }
+    #waiting-room h1 { margin-top: 24px; }
+    #waiting-room h2 { margin-top: 28px; }
   }
 
   .messages {
@@ -897,12 +863,6 @@
   .intro-msg { width: 100%; }
   .intro-msg .avatar { width: 40px; height: 40px; }
   .intro-msg .bubble { text-align: left; }
-  /* .intro-example (singular) is still used by the pre-use gate modal's
-     own try-examples list (.gate-try-examples .intro-example below). */
-  .intro-example {
-    border: 1px solid var(--border); border-radius: 12px; background: var(--bg);
-    padding: 10px 16px; font-size: 13px; color: var(--muted); font-style: italic;
-  }
 
   .send-btn {
     width: 36px; height: 36px; border-radius: 999px; background: var(--accent-pink);
@@ -1063,7 +1023,7 @@
      the same handler (see wirePushToTalk), not a separate recorder. */
   .avatar-stage { display: none; }
   body[data-layout="split"] .avatar-stage {
-    flex: 1 1 auto; min-width: 0; background: var(--stage-bg);
+    flex: 1 1 0; min-width: 0; background: var(--stage-bg);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 18px; position: relative;
   }
@@ -1091,27 +1051,26 @@
   .stage-newconvo-btn:hover .label, .stage-newconvo-btn:focus-visible .label {
     max-width: 140px; opacity: 1;
   }
-  /* Reset-exercise trigger moved to the bottom of the stage -- it's the
-     same box the reset overlay already docks onto on desktop (see
-     dockResetOverlay()), so the trigger and its destination are finally
-     the same place. #reset-tool-btn stays as the fallback for the
-     <=860px width where the stage itself is hidden. */
-  .stage-reset-btn {
-    position: absolute; bottom: 16px; left: 16px; z-index: 2;
-    display: flex; align-items: center; gap: 6px;
-    font-size: 12px; font-weight: 700; color: var(--ink);
-    background: var(--accent-pink-bg); border: none; border-radius: 999px;
-    padding: 7px 13px; cursor: pointer; white-space: nowrap;
-  }
-  .stage-reset-btn:hover { background: var(--accent-pink-active); }
   #reset-tool-btn {
     width: 28px; height: 28px; border-radius: 999px; display: none;
     background: var(--panel-bg); color: var(--muted);
     align-items: center; justify-content: center;
     font-size: 13px; font-weight: 600; cursor: pointer; border: none;
   }
-  @media (max-width: 860px) {
-    #reset-tool-btn { display: flex; }
+  /* Reset is parked for now: the stage's "Try Thimble reset" pill is gone,
+     and this narrow-screen fallback stays hidden at every width too. Put
+     back `@media (max-width: 860px) { #reset-tool-btn { display: flex; } }`
+     to bring it back on mobile. */
+  #nav-new-session-btn {
+    height: 28px; padding: 0 12px 0 10px; border-radius: 999px;
+    background: var(--accent-pink-bg); color: var(--ink);
+    display: flex; align-items: center; gap: 6px;
+    font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; border: none;
+  }
+  #nav-new-session-btn:hover { background: var(--accent-pink-active); }
+  @media (max-width: 600px) {
+    #nav-new-session-btn .label { display: none; }
+    #nav-new-session-btn { width: 28px; padding: 0; justify-content: center; }
   }
   .stage-state {
     position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
@@ -1193,16 +1152,13 @@
     transform: translateX(0); box-shadow: 12px 0 32px rgba(23,55,46,.16);
   }
   body[data-layout="split"] #sidebar-toggle { display: flex; }
-  /* .section-view wraps .thread-col plus the side panels and is normally
-     flex:1 so .thread-col (itself flex:1) fills the whole remaining row.
-     In split layout .thread-col becomes a fixed-width column instead, so
-     .section-view has to stop being greedy too -- otherwise it and
-     .avatar-stage each claim half the remaining space, stranding the
-     400px thread-col on the left of a too-wide section-view and leaving
-     blank space on the right. */
-  body[data-layout="split"] .section-view { flex: 0 0 auto; }
+  /* .section-view wraps .thread-col plus the side panels. In split layout
+     it and .avatar-stage each take half the row (both flex: 1 1 0), so
+     Thimble's side and the chat side are 50/50; .thread-col fills
+     whatever of that half the side panels leave. */
+  body[data-layout="split"] .section-view { flex: 1 1 0; min-width: 0; }
   body[data-layout="split"] .thread-col {
-    flex: 0 0 400px; max-width: 420px; min-width: 320px;
+    flex: 1 1 0; min-width: 320px;
     border-left: 1px solid var(--border);
   }
   /* The composer's own mic is redundant in split layout -- the avatar
@@ -1223,10 +1179,13 @@
     <button id="sidebar-toggle" title="Menu">
       <svg width="15" height="11" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="0" y1="1" x2="24" y2="1"/><line x1="0" y1="9" x2="24" y2="9"/><line x1="0" y1="17" x2="24" y2="17"/></svg>
     </button>
-    <svg class="mend-mark" width="24" height="17" viewBox="0 0 871 616" fill="#F3829A" aria-hidden="true"><path d="M611 0C754.594 0 871 116.406 871 260C871 374.199 797.374 471.201 695 506.13V260C695 213.608 657.392 176 611 176C564.608 176 527 213.608 527 260V506.13C526.335 505.903 525.672 505.672 525.009 505.439C526.312 511.588 527 517.964 527 524.5C527 575.034 486.034 616 435.5 616C384.966 616 344 575.034 344 524.5C344 517.964 344.687 511.588 345.99 505.439C345.328 505.672 344.665 505.903 344 506.13V260C344 213.608 306.392 176 260 176C213.608 176 176 213.608 176 260V506.13C73.6264 471.201 0 374.199 0 260C0 116.406 116.406 0 260 0C327.642 0 389.25 25.8309 435.5 68.166C481.75 25.8309 543.358 0 611 0Z"/></svg>
-    <span class="brand-name">Thimble</span>
+    <img class="brand-wordmark" src="static/assets/thimble-wordmark-evergreen.svg" alt="Thimble">
   </div>
   <div class="top-nav-actions">
+    <button id="nav-new-session-btn" type="button" title="New session">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span class="label">New session</span>
+    </button>
     <button id="help-btn" title="How this works">?</button>
     <button id="reset-tool-btn" title="Reset: a guided body/mind regulation exercise">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36"/><path d="M3 4v5h5"/></svg>
@@ -1285,10 +1244,6 @@
       </div>
     </div>
     <div class="stage-shadow"></div>
-    <button class="stage-reset-btn" id="stage-reset-btn" title="Reset: a guided body/mind regulation exercise">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36"/><path d="M3 4v5h5"/></svg>
-      Try Thimble reset
-    </button>
     <div class="hold-dock">
       <div class="hold-wrap">
         <svg class="hold-ring" width="104" height="104" viewBox="0 0 104 104" aria-hidden="true">
@@ -1524,83 +1479,32 @@
   </div>
 </div>
 
-<div id="gate-overlay">
-  <form id="gate-modal">
-    <div class="gate-pane" data-pane="intro">
-      <div class="gate-head" style="border-bottom:none; padding-bottom:0">
-        <h1>Welcome and thanks for testing Thimble</h1>
-      </div>
-      <div class="gate-body">
-        <p class="gate-about">Thimble is for managers dealing with conflict on their team. It helps you prep for a hard conversation, get the wording right on a tricky message, or work through tension between two people who report to you.</p>
-        <ol class="gate-steps">
-          <li>
-            <div>
-              <b>What to test.</b> <span>Bring Thimble a real situation from your team or use one of the sample scenarios below:</span>
-              <div class="gate-try-examples">
-                <div class="intro-example">"One of my reports keeps missing deadlines and I need to talk to them about it"</div>
-                <div class="intro-example">"Two people on my team aren't getting along"</div>
-                <div class="intro-example">"I need to tell my manager something they won't want to hear"</div>
-              </div>
-            </div>
-          </li>
-        </ol>
-      </div>
-      <div class="gate-foot">
-        <button type="button" class="gate-submit" id="gate-continue">Continue to survey &rarr;</button>
+<div id="waiting-room" class="open" role="dialog" aria-modal="true" aria-labelledby="wr-title">
+  <div class="wr-modal">
+    <div class="wr-col">
+      <img class="wr-logo" src="static/assets/thimble-wordmark-evergreen.svg" alt="Thimble">
+      <h1 id="wr-title">Welcome</h1>
+      <p class="wr-lede">Thimble is here to help you be as thoughtful about your communications as you are about your craft.</p>
+      <h2>How it works</h2>
+      <ol class="wr-steps">
+        <li><span class="wr-num">1</span><span>Tell Thimble what's going on, in your own words.</span></li>
+        <li><span class="wr-num">2</span><span>Answer a few questions so Thimble understands the situation.</span></li>
+        <li><span class="wr-num">3</span><span>Leave with a plan for what to do next.</span></li>
+      </ol>
+      <button type="button" class="wr-start" id="wr-start" disabled>Getting Thimble ready&hellip;</button>
+      <div class="wr-trust">
+        <div>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+          <span><b>Private.</b> The conversation itself is never kept. Only a short summary of your plan stays, for you.</span>
+        </div>
+        <div>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>
+          <span><b>Anonymous.</b> Names stay out of it. Everyone besides you is referred to by role, not by name.</span>
+        </div>
       </div>
     </div>
-
-    <div class="gate-pane" data-pane="survey" hidden>
-      <div class="gate-head">
-        <h1>A few quick questions</h1>
-        <p class="gate-sub">How you handle conflict today. Under a minute.</p>
-      </div>
-      <div class="gate-body">
-        <div class="gate-q">
-          <div class="gate-q-label">How often does conflict come up on your team?</div>
-          <div class="choice-row" data-radio="conflict_frequency">
-            <label class="choice"><input type="radio" name="conflict_frequency" value="rarely">Rarely</label>
-            <label class="choice"><input type="radio" name="conflict_frequency" value="occasionally">Occasionally</label>
-            <label class="choice"><input type="radio" name="conflict_frequency" value="regularly">Regularly</label>
-            <label class="choice"><input type="radio" name="conflict_frequency" value="constantly">Constantly</label>
-          </div>
-        </div>
-
-        <div class="gate-q">
-          <div class="gate-q-label">When something comes up, what do you usually do first?</div>
-          <div class="choice-row" data-radio="first_move">
-            <label class="choice"><input type="radio" name="first_move" value="talk_direct">Talk to them directly</label>
-            <label class="choice"><input type="radio" name="first_move" value="loop_in_hr_or_manager">Loop in HR/manager</label>
-            <label class="choice"><input type="radio" name="first_move" value="wait_and_see">Wait and see</label>
-            <label class="choice"><input type="radio" name="first_move" value="other">Something else</label>
-          </div>
-        </div>
-
-        <div class="gate-q">
-          <div class="gate-q-label">Do you feel judged on how you handle it?</div>
-          <div class="choice-row" data-radio="feels_judged">
-            <label class="choice"><input type="radio" name="feels_judged" value="yes">Yes</label>
-            <label class="choice"><input type="radio" name="feels_judged" value="somewhat">Somewhat</label>
-            <label class="choice"><input type="radio" name="feels_judged" value="no">No</label>
-          </div>
-        </div>
-
-        <div class="gate-error" id="gate-error">Pick an answer for "how often does conflict come up" to continue.</div>
-      </div>
-      <div class="gate-foot">
-        <button type="submit" class="gate-submit" id="gate-submit">Start testing Thimble &rarr;</button>
-        <button type="button" class="gate-skip" id="gate-skip">Skip the survey</button>
-      </div>
-    </div>
-  </form>
+  </div>
 </div>
-<script>
-  // Synchronous, right after the overlay exists in the DOM, so it shows
-  // before the rest of the page or the bottom script block parses.
-  // Everyone hitting this build is a tester right now, so the gate shows
-  // on every visit rather than being suppressed after the first one.
-  document.getElementById('gate-overlay').classList.add('open');
-</script>
 
 <script>
   // Carries ?test=1 (see static/survey.html) through to the post-use
@@ -1619,9 +1523,8 @@
 // + the example prompts) rather than replacing or hiding it -- that content
 // is never touched by this script, so closing the card (the X) or finishing
 // the last step just reveals today's ordinary empty state underneath,
-// already there, nothing to restore. Gated on its own localStorage flag --
-// separate from seam_gate_completed above, which is the tester consent/
-// survey gate, not this -- so returning managers never see it replay. A
+// already there, nothing to restore. Gated on its own localStorage flag
+// so returning managers never see it replay. A
 // seen manager costs nothing here: the function returns immediately and
 // the card (display:none in the HTML) never shows at all.
 (function () {
@@ -2224,7 +2127,14 @@ function newConversation() {
   const messagesEl = document.getElementById("messages");
   messagesEl.style.display = "flex";
   messagesEl.innerHTML = "";
-  appendBubble(messagesEl, "assistant", "Tell me what's going on.");
+  // Same typing beat as the opening message (INTRO_DELAY_MS) -- skipped if
+  // another conversation was opened before it fires.
+  const firstBubble = appendBubble(messagesEl, "assistant", "...", true);
+  setTimeout(() => {
+    if (!firstBubble.isConnected) return;
+    firstBubble.classList.remove("pending");
+    renderBubbleText(firstBubble, "Tell me what's going on.");
+  }, INTRO_DELAY_MS);
   setPanelApplicable(document.getElementById("plan-panel"), document.getElementById("plan-strip"), false);
   setPanelApplicable(document.getElementById("meeting-plan-panel"), document.getElementById("meeting-strip"), false);
   renderConvoList();
@@ -2659,6 +2569,7 @@ function closeHelp() {
 document.getElementById("new-convo-btn").onclick = newConversation;
 document.getElementById("convo-empty-new-btn").onclick = newConversation;
 document.getElementById("stage-newconvo-btn").onclick = newConversation;
+document.getElementById("nav-new-session-btn").onclick = newConversation;
 document.getElementById("close-case-btn").onclick = closeCase;
 document.getElementById("send-btn").onclick = sendMessage;
 document.getElementById("add-step-btn").onclick = addStep;
@@ -2679,17 +2590,20 @@ composerEl.addEventListener("input", () => {
 wirePushToTalk(document.getElementById("mic-btn"), composerEl, document.getElementById("stage-mic-btn"));
 
 // Opening bubble starts as a pending/typing-dots placeholder (same markup
-// appendBubble uses for a real pending reply) and only fills in with the
-// actual line after a short delay -- showing the full message instantly on
-// load reads as static page copy, not something Thimble actually "said."
-// A brief typing beat makes it look like a reply sent because you showed
-// up, not boilerplate that was always sitting there.
-setTimeout(() => {
-  const introBubble = document.getElementById("intro-msg-bubble");
-  if (!introBubble) return;
-  introBubble.classList.remove("pending");
-  renderBubbleText(introBubble, "So, what's going on? Tell me about a conflict on your team, a message you need help wording, or a hard conversation you're prepping for.");
-}, 900);
+// appendBubble uses for a real pending reply) and only fills in after a
+// short beat once the session starts -- showing the full message instantly
+// reads as static page copy, not something Thimble actually "said." The
+// beat starts when the waiting room's "Start a session" is pressed, not on
+// page load, so it actually plays instead of finishing behind the overlay.
+const INTRO_DELAY_MS = 1600;
+function startIntroMessage() {
+  setTimeout(() => {
+    const introBubble = document.getElementById("intro-msg-bubble");
+    if (!introBubble) return;
+    introBubble.classList.remove("pending");
+    renderBubbleText(introBubble, "So, what's going on? Tell me about a conflict on your team, a message you need help wording, or a hard conversation you're prepping for.");
+  }, INTRO_DELAY_MS);
+}
 
 // ---------------------------------------------------------------------
 // Help modal, mobile drawers
@@ -2881,7 +2795,6 @@ function closeResetTool() {
 }
 
 document.getElementById("reset-tool-btn").onclick = openResetTool;
-document.getElementById("stage-reset-btn").onclick = openResetTool;
 document.getElementById("reset-close-btn").addEventListener("click", closeResetTool);
 document.getElementById("reset-overlay").addEventListener("click", (e) => {
   if (e.target.id === "reset-overlay") closeResetTool();
@@ -3512,94 +3425,26 @@ window.addEventListener("appinstalled", () => {
 });
 
 // ---------------------------------------------------------------------
-// Pre-use tester gate (see #gate-overlay CSS comment above for why this
-// lives in the app instead of a separate survey page). Two tabs in one
-// form so the instructions and the survey don't read as one long wall --
-// "intro" first, "survey" reachable via its tab or the Continue button.
-// Same choice-row + data-radio wiring pattern as static/survey.html,
-// trimmed to 3 fields; posts to the same /api/survey endpoint that page
-// uses.
+// Waiting room (see #waiting-room CSS comment above). "Start a session"
+// stays disabled until the first fetches come back, so a sleeping server
+// waking up reads as Thimble getting ready rather than a broken page. A
+// fallback timer lets people in regardless if that never settles.
 // ---------------------------------------------------------------------
-function gateShowTab(name) {
-  document.querySelectorAll('#gate-modal .gate-pane').forEach((pane) => {
-    pane.hidden = pane.dataset.pane !== name;
-  });
-  document.querySelectorAll('#gate-modal .gate-tab').forEach((tab) => {
-    tab.classList.toggle('sel', tab.dataset.tab === name);
-  });
+const waitingRoom = document.getElementById('waiting-room');
+const wrStart = document.getElementById('wr-start');
+function waitingRoomReady() {
+  if (waitingRoom.classList.contains('ready')) return;
+  waitingRoom.classList.add('ready');
+  wrStart.disabled = false;
+  wrStart.textContent = 'Start a session';
 }
-document.querySelectorAll('#gate-modal .gate-tab').forEach((tab) => {
-  tab.addEventListener('click', () => gateShowTab(tab.dataset.tab));
+wrStart.addEventListener('click', () => {
+  waitingRoom.classList.remove('open');
+  startIntroMessage();
 });
-document.getElementById('gate-continue').addEventListener('click', () => gateShowTab('survey'));
+setTimeout(waitingRoomReady, 6000);
 
-document.querySelectorAll('#gate-modal [data-radio]').forEach((row) => {
-  row.querySelectorAll('.choice').forEach((label) => {
-    const input = label.querySelector('input');
-    input.addEventListener('change', () => {
-      row.querySelectorAll('.choice').forEach((l) => l.classList.toggle('sel', l.querySelector('input').checked));
-    });
-  });
-});
-function gateRadio(name) {
-  const el = document.querySelector(`#gate-modal input[name="${name}"]:checked`);
-  return el ? el.value : null;
-}
-document.getElementById('gate-skip').addEventListener('click', () => {
-  // No fetch, no fabricated answers -- just let them in. Doesn't touch
-  // /api/survey at all, so a skip never shows up as a (fake) response row.
-  localStorage.setItem('seam_gate_completed', '1');
-  document.getElementById('gate-overlay').classList.remove('open');
-});
-
-document.getElementById('gate-modal').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const conflictFrequency = gateRadio('conflict_frequency');
-  const errorEl = document.getElementById('gate-error');
-  if (!conflictFrequency) {
-    errorEl.classList.add('show');
-    return;
-  }
-  errorEl.classList.remove('show');
-  const submitBtn = document.getElementById('gate-submit');
-  submitBtn.disabled = true;
-  submitBtn.textContent = 'Submitting…';
-  // A hung fetch (e.g. a sleeping Render free-tier instance waking up) used
-  // to leave the button stuck on "Submitting..." forever with no feedback
-  // and no way to retry -- reported live as "can't get past the modal."
-  // Timing the request out and always re-enabling the button in the catch
-  // path (including this new timeout case) means there's always a way
-  // forward, even against a slow or unresponsive server.
-  const timeoutMs = 12000;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(apiPath('/api/survey'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        conflict_frequency: conflictFrequency,
-        first_move: gateRadio('first_move'),
-        feels_judged: gateRadio('feels_judged'),
-      }),
-      signal: controller.signal,
-    });
-    if (!res.ok) throw new Error('survey submit failed');
-    localStorage.setItem('seam_gate_completed', '1');
-    document.getElementById('gate-overlay').classList.remove('open');
-  } catch (err) {
-    errorEl.textContent = err.name === 'AbortError'
-      ? "That's taking a while to respond. Try again?"
-      : "Couldn't submit that, try again.";
-    errorEl.classList.add('show');
-    submitBtn.disabled = false;
-    submitBtn.textContent = 'Start testing Thimble →';
-  } finally {
-    clearTimeout(timeoutId);
-  }
-});
-
-loadConversations();
+loadConversations().finally(waitingRoomReady);
 </script>
 </body>
 </html>
