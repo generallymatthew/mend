@@ -34,11 +34,14 @@ import json
 import os
 import re
 import secrets
+import smtplib
 import sqlite3
 import tempfile
+import threading
 import time
 import traceback
 import uuid
+from email.message import EmailMessage
 from pathlib import Path
 
 import gspread
@@ -46,7 +49,7 @@ from anthropic import Anthropic
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from google.auth.transport.requests import AuthorizedSession
 from google.oauth2.service_account import Credentials as GoogleCredentials
@@ -591,6 +594,10 @@ async def warm_whisper_model():
     await run_in_threadpool(get_whisper)
     await run_backup_cycle()
     asyncio.create_task(backup_db_loop())
+    # Loaded before serving, so a paying company's code works on the first
+    # request after a deploy, not only after the first timed refresh.
+    await run_in_threadpool(refresh_stripe_codes)
+    asyncio.create_task(stripe_refresh_loop())
 
 
 @app.exception_handler(Exception)
@@ -666,17 +673,332 @@ async def no_cache_static(request: Request, call_next):
     return response
 
 
+# --- Access codes ------------------------------------------------------------
+# One code per paying company, so a leaked or revoked code doesn't affect any
+# other customer. No accounts, ever (see
+# docs/pitch-strategy/03_TECHNICAL_ARCHITECTURE_AND_WATCHER.md): the code is
+# the whole wall. Same scheme as ../thimble-resolve/server.py.
+#
+# ACCESS_CODES is one JSON env var, so adding/revoking a company's code is an
+# env var edit + one restart. Each value is either the company name on its
+# own (no usage cap) or {"company": "<name>", "monthly_sessions": <expected
+# new conversations per month>} to turn the usage cap below on for that code.
+# Unset (local dev) means no gate at all.
+def _load_access_codes() -> tuple[dict[str, str], dict[str, int]]:
+    raw = os.environ.get("ACCESS_CODES", "")
+    if not raw:
+        return {}, {}
+    try:
+        codes = json.loads(raw)
+    except json.JSONDecodeError as e:
+        print(f"[access] ACCESS_CODES isn't valid JSON ({e}) -- ignoring it", flush=True)
+        return {}, {}
+    if not isinstance(codes, dict):
+        print("[access] ACCESS_CODES is set but isn't a JSON object -- ignoring it", flush=True)
+        return {}, {}
+    names: dict[str, str] = {}
+    expected: dict[str, int] = {}
+    for code, value in codes.items():
+        code = code.strip().upper()
+        if isinstance(value, str):
+            names[code] = value
+        elif isinstance(value, dict) and isinstance(value.get("company"), str):
+            names[code] = value["company"]
+            monthly = value.get("monthly_sessions")
+            if isinstance(monthly, int) and monthly > 0:
+                expected[code] = monthly
+        else:
+            print("[access] an ACCESS_CODES entry isn't a company name or {company, monthly_sessions} -- skipping it", flush=True)
+    return names, expected
+
+
+ACCESS_CODES, ACCESS_EXPECTED_MONTHLY = _load_access_codes()
+ACCESS_COOKIE = "thimble_access"
+# The gate page and its own submit endpoint must stay reachable with no
+# cookie yet, or nobody could ever pass the gate. /health is Render's. The
+# two Stripe endpoints are called by Stripe and by the thank-you page on
+# the marketing site, neither of which has a code.
+ACCESS_EXEMPT_PATHS = {"/gate", "/api/access", "/sw.js", "/health", "/api/stripe/webhook", "/api/stripe/checkout-code"}
+
+# Codes for paying companies come from their Stripe subscriptions (see
+# stripe_codes.py); ACCESS_CODES above stays for pilots and testers given a
+# code by hand. Imported here, not at the top, because it reads its env
+# vars at import and .env is only loaded above.
+import stripe_codes  # noqa: E402
+
+# {code: (company, expected monthly)} for every paid-up subscription.
+# Refreshed at startup, every STRIPE_REFRESH_SECONDS, and on every
+# subscription webhook. A failed refresh keeps the last good copy, so a
+# Stripe outage never locks out companies that are paying.
+_stripe_codes: dict[str, tuple[str, int]] = {}
+STRIPE_REFRESH_SECONDS = 300
+
+
+def refresh_stripe_codes() -> None:
+    global _stripe_codes
+    if not stripe_codes.STRIPE_ENABLED:
+        return
+    try:
+        _stripe_codes = stripe_codes.load_live_codes()
+        print(f"[access] loaded {len(_stripe_codes)} access code(s) from Stripe", flush=True)
+    except Exception as e:
+        print(f"[access] couldn't refresh codes from Stripe, keeping the last {len(_stripe_codes)}: {e!r}", flush=True)
+
+
+async def stripe_refresh_loop() -> None:
+    while True:
+        await asyncio.sleep(STRIPE_REFRESH_SECONDS)
+        await run_in_threadpool(refresh_stripe_codes)
+
+
+def gate_enabled() -> bool:
+    return bool(ACCESS_CODES) or stripe_codes.STRIPE_ENABLED
+
+
+def normalize_code(code: str | None) -> str:
+    return (code or "").strip().upper()
+
+
+def company_for_code(code: str | None) -> str | None:
+    code = normalize_code(code)
+    if code in ACCESS_CODES:
+        return ACCESS_CODES[code]
+    if code in _stripe_codes:
+        return _stripe_codes[code][0]
+    return None
+
+
+def expected_for_code(code: str | None) -> int | None:
+    code = normalize_code(code)
+    if code in ACCESS_CODES:
+        return ACCESS_EXPECTED_MONTHLY.get(code)
+    if code in _stripe_codes:
+        return _stripe_codes[code][1]
+    return None
+
+# --- Usage cap per code -------------------------------------------------------
+# Abuse of a leaked code is bounded by how many new conversations it starts
+# in a month, not by seats: with no accounts there's no way to tell a
+# returning manager from a new one. Two thresholds, both multiples of the
+# company's expected monthly count:
+#   - warn (default 2x): logs and emails ACCESS_ALERT_EMAIL once that month,
+#     so the founder can push the company a new code before anyone's locked
+#     out.
+#   - cap (default 3x): new conversations on that code are refused until the
+#     UTC month rolls over. Conversations already underway keep going.
+# Rotation itself stays manual: swap the code in ACCESS_CODES, restart, email
+# the company.
+#
+# Only a count per code per month is kept, never a case id or anything about
+# who started it. ACCESS_USAGE_FILE survives a restart but not a Render
+# redeploy, so the cap is a bill backstop, not an audit record.
+ACCESS_WARN_MULTIPLE = float(os.environ.get("ACCESS_WARN_MULTIPLE", "2"))
+ACCESS_CAP_MULTIPLE = float(os.environ.get("ACCESS_CAP_MULTIPLE", "3"))
+ACCESS_ALERT_EMAIL = os.environ.get("ACCESS_ALERT_EMAIL", "")
+ACCESS_USAGE_FILE = ROOT / "access_usage.json"
+CODE_LIMIT_ERROR = "code_limit"
+SMTP_HOST = os.environ.get("SMTP_HOST", "")
+SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
+SMTP_USER = os.environ.get("SMTP_USER", "")
+SMTP_PASS = os.environ.get("SMTP_PASS", "")
+MAIL_FROM = os.environ.get("MAIL_FROM", SMTP_USER)
+
+
+def _load_access_usage() -> dict:
+    try:
+        data = json.loads(ACCESS_USAGE_FILE.read_text())
+        if isinstance(data, dict) and isinstance(data.get("counts"), dict):
+            data.setdefault("warned", [])
+            return data
+    except (OSError, json.JSONDecodeError):
+        pass
+    return {"month": "", "counts": {}, "warned": []}
+
+
+_access_usage = _load_access_usage()
+
+
+def _current_usage() -> dict:
+    month = time.strftime("%Y-%m", time.gmtime())
+    if _access_usage.get("month") != month:
+        _access_usage.update({"month": month, "counts": {}, "warned": []})
+    return _access_usage
+
+
+def _save_access_usage() -> None:
+    try:
+        ACCESS_USAGE_FILE.write_text(json.dumps(_access_usage))
+    except OSError as e:
+        print(f"[access] couldn't save usage counts, keeping them in memory only: {e!r}", flush=True)
+
+
+def code_over_cap(code: str | None) -> bool:
+    expected = expected_for_code(code)
+    if not expected:
+        return False
+    return _current_usage()["counts"].get(normalize_code(code), 0) >= expected * ACCESS_CAP_MULTIPLE
+
+
+def _send_usage_warning(company: str, count: int, expected: int) -> None:
+    """Logs always, emails only if SMTP is configured. Runs on its own
+    thread so a slow mail server never holds up the request that tipped
+    the count over."""
+    print(f"[access] usage warning: {company} code at {count} new conversations this month (expected ~{expected})", flush=True)
+    if not (ACCESS_ALERT_EMAIL and SMTP_HOST and SMTP_USER and SMTP_PASS):
+        return
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = f"Thimble: {company}'s access code may have leaked"
+        msg["From"] = MAIL_FROM
+        msg["To"] = ACCESS_ALERT_EMAIL
+        msg.set_content(
+            f"{company}'s access code has started {count} conversations this month, against roughly "
+            f"{expected} expected.\n\n"
+            f"At {int(expected * ACCESS_CAP_MULTIPLE)} the code stops starting new conversations "
+            "until next month. To avoid locking their managers out, send the company a new code "
+            "now and swap it into ACCESS_CODES (the old code stops working on restart).\n"
+        )
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as s:
+            s.starttls()
+            s.login(SMTP_USER, SMTP_PASS)
+            s.send_message(msg)
+    except Exception as e:
+        print(f"[access] usage warning email failed, logged above only: {e!r}", flush=True)
+
+
+def count_new_conversation(request: Request) -> JSONResponse | None:
+    """Call once when a request starts a brand-new conversation. Returns a
+    429 to send back if this code is over its cap; otherwise counts it
+    (firing the warning once if this one crossed the warn threshold) and
+    returns None."""
+    code = normalize_code(request.cookies.get(ACCESS_COOKIE))
+    expected = expected_for_code(code)
+    if not expected:
+        return None
+    if code_over_cap(code):
+        return JSONResponse({"error": CODE_LIMIT_ERROR}, status_code=429)
+    usage = _current_usage()
+    count = usage["counts"].get(code, 0) + 1
+    usage["counts"][code] = count
+    if count >= expected * ACCESS_WARN_MULTIPLE and code not in usage["warned"]:
+        usage["warned"].append(code)
+        threading.Thread(target=_send_usage_warning, args=(company_for_code(code), count, expected), daemon=True).start()
+    _save_access_usage()
+    return None
+
+
+def _relative_to_app(path: str, target: str) -> str:
+    """Redirect target relative to the app root, so it still lands right
+    when Caddy serves this app under /app/ with the prefix stripped (the
+    server never sees /app, so an absolute /gate would leave the app)."""
+    return "../" * max(path.count("/") - 1, 0) + target
+
+
+@app.middleware("http")
+async def access_gate(request: Request, call_next):
+    if not gate_enabled():
+        return await call_next(request)
+    path = request.url.path
+    if path in ACCESS_EXEMPT_PATHS or path.startswith("/static/"):
+        return await call_next(request)
+    code = request.cookies.get(ACCESS_COOKIE)
+    if company_for_code(code):
+        # A capped code still lets API calls through so a conversation
+        # already underway can finish; only new ones are refused, by
+        # count_new_conversation. Page loads go to the gate's explanation.
+        if code_over_cap(code) and not path.startswith("/api/"):
+            return RedirectResponse(url=_relative_to_app(path, "gate?limit=1"))
+        return await call_next(request)
+    if path.startswith("/api/"):
+        return JSONResponse({"error": "access code required"}, status_code=401)
+    return RedirectResponse(url=_relative_to_app(path, "gate?next=" + path.lstrip("/")))
+
+
+@app.get("/gate")
+async def gate_page():
+    return FileResponse(ROOT / "static" / "gate.html", headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/access")
+async def submit_access(request: Request):
+    data = await request.json()
+    code = normalize_code(str(data.get("code") or ""))
+    if not company_for_code(code):
+        return JSONResponse({"error": "wrong code"}, status_code=403)
+    if code_over_cap(code):
+        return JSONResponse({"error": CODE_LIMIT_ERROR}, status_code=429)
+    resp = JSONResponse({"ok": True})
+    # httponly: the page never reads it, only sends it back automatically.
+    # Holds the code itself, so which company a request belongs to is a
+    # dict lookup, not a database row.
+    resp.set_cookie(ACCESS_COOKIE, code, max_age=60 * 60 * 24 * 30, httponly=True, samesite="lax")
+    return resp
+
+
+@app.post("/api/stripe/webhook")
+async def stripe_webhook(request: Request):
+    """A new subscription gets its code here, the moment Stripe confirms
+    the checkout; any change to a subscription (cancelled, quantity
+    changed, code rotated) reloads the live codes so it takes effect now
+    rather than at the next timed refresh."""
+    payload = await request.body()
+    if not stripe_codes.verify_webhook(payload, request.headers.get("stripe-signature", "")):
+        return JSONResponse({"error": "bad signature"}, status_code=400)
+    event = json.loads(payload)
+    kind = event.get("type", "")
+    obj = (event.get("data") or {}).get("object") or {}
+    try:
+        if kind == "checkout.session.completed" and obj.get("mode") == "subscription" and obj.get("subscription"):
+            await run_in_threadpool(stripe_codes.ensure_code, obj["subscription"], stripe_codes.company_from_checkout(obj))
+            await run_in_threadpool(refresh_stripe_codes)
+        elif kind.startswith("customer.subscription."):
+            await run_in_threadpool(refresh_stripe_codes)
+    except Exception as e:
+        # A non-2xx makes Stripe retry the event later, which is what we
+        # want if Stripe's own API was briefly unreachable.
+        print(f"[stripe] webhook {kind} failed, Stripe will retry: {e!r}", flush=True)
+        return JSONResponse({"error": "temporary failure"}, status_code=500)
+    return {"ok": True}
+
+
+@app.get("/api/stripe/checkout-code")
+async def stripe_checkout_code(session_id: str = ""):
+    """Called by buy-thanks.html with the checkout session id Stripe puts
+    in the redirect URL, so the buyer sees their code right away. The id is
+    long and random and only the buyer's browser has it. Creates the code
+    itself if the webhook hasn't landed yet (ensure_code is idempotent)."""
+    if not stripe_codes.STRIPE_ENABLED or not session_id.startswith("cs_"):
+        return JSONResponse({"error": "not found"}, status_code=404)
+    try:
+        result = await run_in_threadpool(stripe_codes.code_for_checkout, session_id)
+    except Exception as e:
+        print(f"[stripe] checkout-code lookup failed: {e!r}", flush=True)
+        return JSONResponse({"error": "lookup failed"}, status_code=502)
+    if result is None:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    await run_in_threadpool(refresh_stripe_codes)
+    return {"code": result["code"], "company": result["company"]}
+
+
 class ClassifyRequest(BaseModel):
     messages: list[str]
 
 
 @app.post("/api/classify")
-async def classify(body: ClassifyRequest):
+async def classify(body: ClassifyRequest, request: Request):
     """Stateless router for the unified composer: given the manager's
     pending opening turn(s), before any real case/meeting/written session
     exists yet, decide which of the three it is. Never touches CONVERSATIONS
     or the DB -- the caller creates the real session itself once it has a
     concrete answer and replays these same turns into it for real."""
+    # A single pending turn is the start of a brand-new conversation, so
+    # this is where a code's monthly usage is counted (and refused once
+    # it's over its cap). resolve-general later turns it into a real case
+    # without counting it again.
+    if len(body.messages) == 1:
+        refused = count_new_conversation(request)
+        if refused:
+            return refused
     if client is None:
         return {"type": "unsure"}
     try:
@@ -773,9 +1095,13 @@ class CaseCreate(BaseModel):
 
 
 @app.post("/api/cases")
-async def create_case(body: CaseCreate = CaseCreate()):
+async def create_case(body: CaseCreate = CaseCreate(), request: Request = None):
     if body.kind not in CASE_SYSTEM_PROMPTS:
         return JSONResponse({"error": f"kind must be one of {sorted(CASE_SYSTEM_PROMPTS)}"}, status_code=400)
+    # request is None when resolve_general calls this directly (already
+    # counted at classify); a direct POST is a new conversation of its own.
+    if request is not None and (refused := count_new_conversation(request)):
+        return refused
     now = time.time()
     case_id = str(uuid.uuid4())
     with db() as conn:
@@ -1211,7 +1537,9 @@ async def list_meeting_sessions():
 
 
 @app.post("/api/meeting-sessions")
-async def create_meeting_session():
+async def create_meeting_session(request: Request = None):
+    if request is not None and (refused := count_new_conversation(request)):
+        return refused
     now = time.time()
     session_id = str(uuid.uuid4())
     with db() as conn:
@@ -1355,7 +1683,9 @@ async def list_written_sessions():
 
 
 @app.post("/api/written-sessions")
-async def create_written_session():
+async def create_written_session(request: Request = None):
+    if request is not None and (refused := count_new_conversation(request)):
+        return refused
     now = time.time()
     session_id = str(uuid.uuid4())
     with db() as conn:

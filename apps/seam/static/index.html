@@ -2665,6 +2665,12 @@ async function sendMessage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: pendingTurns }),
     });
+    // The company's access code is over its monthly cap: no new
+    // conversations until it's replaced (see server.py's usage cap).
+    if (res.status === 429) {
+      location.href = apiPath("/gate") + "?limit=1";
+      return;
+    }
     const { type } = await res.json();
     classifyPending.closest(".msg-row").remove();
 

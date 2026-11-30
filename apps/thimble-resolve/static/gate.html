@@ -30,12 +30,16 @@
     <input id="code" type="text" placeholder="Access code" autocomplete="off" autocapitalize="off">
     <button id="submitBtn">Continue</button>
     <div class="error" id="errorMsg">Wrong code &mdash; try again.</div>
+    <div class="error" id="limitMsg">This code has been used more than usual this month, so it's paused for now. Ask whoever shared it with you for the current code.</div>
   </div>
   <script>
     const next = new URLSearchParams(location.search).get('next') || '/';
     const codeInput = document.getElementById('code');
     const submitBtn = document.getElementById('submitBtn');
     const errorMsg = document.getElementById('errorMsg');
+    const limitMsg = document.getElementById('limitMsg');
+    // ?limit=1 comes from the server redirecting a paused (over-cap) code.
+    if (new URLSearchParams(location.search).get('limit')) limitMsg.style.display = 'block';
     async function submit() {
       const code = codeInput.value.trim();
       if (!code) return;
@@ -46,10 +50,12 @@
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({code}),
         });
-        if (!res.ok) throw new Error('wrong code');
+        if (!res.ok) throw new Error(res.status === 429 ? 'limit' : 'wrong code');
         location.href = next;
       } catch (e) {
-        errorMsg.style.display = 'block';
+        const paused = e.message === 'limit';
+        limitMsg.style.display = paused ? 'block' : 'none';
+        errorMsg.style.display = paused ? 'none' : 'block';
         submitBtn.disabled = false;
       }
     }

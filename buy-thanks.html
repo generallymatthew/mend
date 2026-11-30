@@ -23,6 +23,11 @@
   .steps{text-align:left; font-size:13px; color:var(--ink-soft); margin:22px 0 0; padding:0; list-style:none; border-top:1px solid var(--border); padding-top:20px;}
   .steps li{display:flex; gap:10px; margin-bottom:10px;}
   .steps b{color:#fff;}
+  .code-box{display:none; margin:22px 0 4px; padding:18px 16px; border:1px solid var(--card-border); border-radius:16px; background:rgba(255,255,255,0.04);}
+  .code-label{font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;}
+  .code-value{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:1.5rem; font-weight:700; color:#fff; letter-spacing:.06em; word-break:break-all;}
+  .code-copy{margin-top:12px; background:var(--accent); color:var(--accent-ink); border:none; border-radius:999px; padding:9px 20px; font:inherit; font-weight:800; font-size:13px; cursor:pointer;}
+  .code-note{font-size:13px; margin:12px 0 0;}
   a.back{display:inline-block; margin-top:24px; font-size:13px; font-weight:700; color:var(--ink-soft); text-decoration:none;}
 </style>
 </head>
@@ -32,6 +37,12 @@
     <div class="badge">Payment confirmed</div>
     <h1>You're set. Check your inbox.</h1>
     <p>There's no dashboard or login to go to from here &mdash; there isn't one. We'll email your billing contact directly with everything needed to roll this out.</p>
+    <div class="code-box" id="codeBox">
+      <div class="code-label">Your team's access code</div>
+      <div class="code-value" id="codeValue"></div>
+      <button class="code-copy" id="codeCopy" type="button">Copy code</button>
+      <p class="code-note">Share it wherever you already tell people about benefits: a Slack post, an email, the intranet. Anyone with it can open Thimble at withthimble.com/app. It keeps working as long as the subscription is active.</p>
+    </div>
     <ul class="steps">
       <li><b>Within 1 business day:</b> an email with your team's access code and a short rollout note you can forward internally.</li>
       <li><b>After that:</b> invoices, support, and your monthly usage digest all arrive the same way &mdash; by email, from one address.</li>
@@ -40,5 +51,27 @@
     <a class="back" href="index.html">&larr; Back to the site</a>
     <p style="margin-top:18px;font-size:12px;color:var(--muted);"><a href="terms.html" style="color:var(--muted)">Terms</a> &middot; <a href="privacy.html" style="color:var(--muted)">Privacy</a> &middot; <a href="refunds.html" style="color:var(--muted)">Refunds</a></p>
   </div>
+  <script>
+    // Stripe's Payment Link redirect adds ?session_id=cs_... (set in the
+    // link's "After payment" URL). The Thimble app looks up the code it
+    // created for that subscription. Without it, or if the lookup fails,
+    // the page reads exactly as before: the code arrives by email.
+    (async () => {
+      const sessionId = new URLSearchParams(location.search).get('session_id');
+      if (!sessionId) return;
+      try {
+        const res = await fetch('app/api/stripe/checkout-code?session_id=' + encodeURIComponent(sessionId));
+        if (!res.ok) return;
+        const { code } = await res.json();
+        if (!code) return;
+        document.getElementById('codeValue').textContent = code;
+        document.getElementById('codeBox').style.display = 'block';
+        const copy = document.getElementById('codeCopy');
+        copy.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(code); copy.textContent = 'Copied'; } catch (e) {}
+        });
+      } catch (e) {}
+    })();
+  </script>
 </body>
 </html>

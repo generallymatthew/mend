@@ -1644,14 +1644,20 @@ integration required on the company's side. Key properties:
   attacker receive the new code anyway, since the reply routes to the real
   mailbox at that domain, not the spoofer — but the push model sidesteps
   the question entirely rather than relying on that.)
-- **Abuse is bounded by a seat cap, not by code secrecy.** A leaked code
-  can't be used past however many seats the company paid for; additional
-  logins past the cap are just blocked. This is what makes "good enough,
-  not airtight" an acceptable bar for eligibility — a leaked/shared code
-  costs nothing beyond a blocked login attempt.
+- **Abuse is bounded by a monthly usage cap per code, not by code
+  secrecy.** (Changed 2026-11-30 from the original seat cap: with no
+  accounts there's no way to tell a returning employee from a new one, so
+  seats can't be enforced. Counting sessions started per code per month
+  can.) Each company has an expected monthly session count. At 2x it, Mend
+  is alerted and proactively pushes the company a new code, so real
+  employees aren't locked out. At 3x it, the code stops starting new
+  sessions until next month (sessions already underway keep going). This
+  is what makes "good enough, not airtight" an acceptable bar for
+  eligibility: a leaked code can only run up a bounded bill. Built in the
+  Thimble manager app, `apps/seam/server.py` (`count_new_conversation`).
 - **Early rotation trigger uses only an aggregate count, never identity or
   IP/location.** If activation volume spikes well past a company's normal
-  baseline relative to its seat count, that alone (pure arithmetic on a
+  baseline relative to its expected monthly use, that alone (pure arithmetic on a
   count Mend already has for billing) triggers an off-schedule resend.
   Explicitly rejected: IP-based anomaly detection ("does this look like
   the company's usual network") — rejected both because it reintroduces
@@ -1667,7 +1673,7 @@ integration required on the company's side. Key properties:
   *individual employee* usage — not between Mend and the company itself.
 - **No per-employee identity verification at all.** The design accepts
   "good enough to deter randoms" rather than "proof of employment,"
-  consistent with the seat-cap bounding above.
+  consistent with the usage-cap bounding above.
 
 ### Why this had to be verified before being used in the pitch, not deferred
 Initially flagged (by Claude) as possibly premature engineering for a

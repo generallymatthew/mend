@@ -67,7 +67,10 @@ In the Stripe dashboard, **Product catalog → Add product**, create:
   **billing email** (on by default) — the billing email is the only
   identifier you need; there's no account behind it.
 - After payment, under "After payment," choose **"Redirect to a website"**
-  and set it to `https://withthimble.com/buy-thanks.html`.
+  and set it to
+  `https://withthimble.com/buy-thanks.html?session_id={CHECKOUT_SESSION_ID}`
+  (type `{CHECKOUT_SESSION_ID}` literally; Stripe fills it in). That id is
+  how the thank-you page shows the buyer their access code (section 7).
 - Save, and copy the resulting Payment Link URL (looks like
   `https://buy.stripe.com/xxxxxxxxxxxx`).
 
@@ -107,7 +110,8 @@ volume justifies it — not needed to go live.
 
 ## What's still manual (by design)
 
-- Generating each buyer's rotating access code or blind tokens.
+- Rotating a company's access code after a leak warning (one command, see
+  section 7; creating the first code is automatic now).
 - Sending the welcome/rollout email.
 - Issuing invoices for anything outside Stripe's own receipt (Stripe's
   receipt email is usually sufficient; a separate PDF invoice is only
@@ -122,3 +126,22 @@ checkout does not actually work yet because no Stripe account or Payment
 Link exists. Nothing on this page processes a real payment, creates a
 real account, or should be treated as live until steps 1-4 above are done
 by you.
+
+## 7. Access codes created from the subscription (added 2026-11-30)
+
+The Thimble manager app (`apps/seam`) now creates each company's access
+code itself when Stripe confirms the subscription, so codes no longer have
+to be made and typed into Render by hand. How it works, and the one-time
+setup it needs, are in `apps/seam/README.md` ("Access codes from Stripe").
+In short:
+
+- Stripe sends `checkout.session.completed` to
+  `https://withthimble.com/app/api/stripe/webhook`; the app generates a code
+  and saves it on the subscription's metadata (`thimble_access_code`).
+- The thank-you page shows the buyer that code right away.
+- The code works while the subscription is active, trialing or past due,
+  and stops on its own when it's cancelled or unpaid.
+- Rotating a leaked code: `python3 apps/seam/stripe_codes.py rotate <old code>`.
+
+The welcome/rollout email is still sent by hand, now with a code that
+already exists.

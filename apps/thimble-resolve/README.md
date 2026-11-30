@@ -60,9 +60,19 @@ Run it once from cron every 15 minutes or so:
 
 Defaults to alerting when 3+ down/confused flags land within a 60-minute window, with a 60-minute cooldown between alerts so a sustained spike doesn't re-page every run. Tune with `--threshold`, `--window`, `--cooldown` (all in minutes except threshold, a flag count). `--dry-run` prints without sending or updating alert state — useful for checking what a real run would do. `--loop --interval 60` runs in the foreground on a timer instead of once-and-exit, handy for local testing without wiring up cron.
 
-## Optional: tester access gate
+## Optional: access codes and usage cap
 
-Unset by default (local dev needs no setup). Set `TESTER_ACCESS_CODE` in `.env` (and on Render, before sending the live URL to anyone) to require a shared passcode before any page or `/api/*` call is served — a lightweight wall against random crawlers/scrapers hitting the paid LLM/voice endpoints, not real per-user auth. A tester without the cookie gets redirected to `/gate` (or a 401 on API calls), enters the code once, and it's remembered via a cookie for 30 days.
+Unset by default (local dev needs no setup). Set `ACCESS_CODES` in `.env` (and on Render) to require a code before any page or `/api/*` call is served. It's one JSON object with one code per company:
+
+```
+ACCESS_CODES={"ACME-7Q2X": {"company": "Acme Inc", "monthly_sessions": 150}, "BOLT-9K4M": "Bolt Co"}
+```
+
+Someone without the cookie gets redirected to `/gate` (or a 401 on API calls), enters the code once, and it's remembered via a cookie for 30 days. The old single `TESTER_ACCESS_CODE` still works if `ACCESS_CODES` isn't set.
+
+`monthly_sessions` (optional, per code) turns on the usage cap for that code. It's the number of sessions you expect the company to start in a month. At `ACCESS_WARN_MULTIPLE` times that (default 2) the server logs a warning and, if SMTP is configured, emails `ACCESS_ALERT_EMAIL` once that month, so you can send the company a new code before anyone is locked out. At `ACCESS_CAP_MULTIPLE` times that (default 3) the code stops starting new sessions until the month (UTC) rolls over; conversations already underway keep going, and the gate page tells anyone holding the code to ask for the current one. A code given as just a company name has no cap.
+
+To rotate a code, swap it in `ACCESS_CODES` and restart; the old code stops working immediately. Counts are kept per code per month in `access_usage.json` (no session ids or anything about who started them). That file survives a restart but not a Render redeploy, which resets the month's counts.
 
 ## Layout
 

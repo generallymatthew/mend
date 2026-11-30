@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thimble · access code</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Same tokens as index.html's :root. */
+  :root{
+    --ink:#17372E; --muted:#52605A; --bg:#FAFBFA; --card:#FFFFFF;
+    --border:#CBD3CD; --accent-pink:#F3829A; --accent-pink-bg:#FCEEF0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:'Manrope',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; display:flex; align-items:center; justify-content:center; min-height:100vh;}
+  .card{background:var(--card); border:1px solid var(--border); border-radius:18px; padding:32px 28px; max-width:380px; width:100%; margin:16px;}
+  h1{font-size:1.35rem; font-weight:800; margin:0 0 8px;}
+  p{color:var(--muted); font-size:14px; margin:0 0 18px; line-height:1.5;}
+  input{width:100%; border:1.5px solid var(--border); border-radius:10px; padding:11px 14px; font:inherit; font-size:15px; color:var(--ink); margin-bottom:12px;}
+  input:focus{outline:none; border-color:var(--ink);}
+  button{width:100%; background:var(--accent-pink); color:#fff; border:none; border-radius:999px; padding:12px 0; font:inherit; font-weight:700; font-size:14.5px; cursor:pointer;}
+  button:disabled{opacity:.6; cursor:default;}
+  .note{font-size:13px; line-height:1.5; margin-top:12px; display:none;}
+  .note.error{color:#8C3B2E;}
+  .note.paused{background:var(--accent-pink-bg); border-radius:10px; padding:10px 12px; color:var(--ink);}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Enter your access code</h1>
+    <p>Your company gave you a code to use Thimble. You only need to enter it once on this device.</p>
+    <input id="code" type="text" placeholder="Access code" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="submitBtn">Continue</button>
+    <div class="note error" id="errorMsg">That code didn't work. Check it and try again.</div>
+    <div class="note paused" id="limitMsg">This code has been used much more than usual this month, so it's paused for now. Ask whoever shared it with you for the current code.</div>
+  </div>
+  <script>
+    // Every URL here is relative: in production this app is served under
+    // /app/ with the prefix stripped, so /api/access would leave the app.
+    const params = new URLSearchParams(location.search);
+    const next = params.get('next') || './';
+    const codeInput = document.getElementById('code');
+    const submitBtn = document.getElementById('submitBtn');
+    const errorMsg = document.getElementById('errorMsg');
+    const limitMsg = document.getElementById('limitMsg');
+    // ?limit=1 comes from the server redirecting a paused (over-cap) code.
+    if (params.get('limit')) limitMsg.style.display = 'block';
+    async function submit() {
+      const code = codeInput.value.trim();
+      if (!code) return;
+      submitBtn.disabled = true;
+      try {
+        const res = await fetch('api/access', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({code}),
+        });
+        if (!res.ok) throw new Error(res.status === 429 ? 'limit' : 'wrong code');
+        location.href = next;
+      } catch (e) {
+        const paused = e.message === 'limit';
+        limitMsg.style.display = paused ? 'block' : 'none';
+        errorMsg.style.display = paused ? 'none' : 'block';
+        submitBtn.disabled = false;
+      }
+    }
+    submitBtn.addEventListener('click', submit);
+    codeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+  </script>
+</body>
+</html>

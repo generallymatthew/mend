@@ -18,3 +18,5 @@ apps/seam/cases.db.bak.*
 apps/seam/backups/
 apps/seam/survey_responses.jsonl
 .obsidian/
+apps/thimble-resolve/access_usage.json
+apps/seam/access_usage.json

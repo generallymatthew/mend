@@ -22,6 +22,7 @@ import smtplib
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import traceback
 import uuid
@@ -139,27 +140,43 @@ client = Anthropic() if os.environ.get("ANTHROPIC_API_KEY") else None
 # (digest.py) can attribute sessions to a company without ever storing who
 # the individual employee was.
 #
-# ACCESS_CODES is a JSON object, {"<code>": "<company name>", ...}, set as
-# one env var so adding/revoking a company's code is an env var edit + one
-# restart, no deploy/rebuild and no database. Falls back to the old single
+# ACCESS_CODES is a JSON object set as one env var so adding/revoking a
+# company's code is an env var edit + one restart, no deploy/rebuild and no
+# database. Each value is either the company name on its own (no usage cap)
+# or {"company": "<name>", "monthly_sessions": <expected sessions/month>}
+# to turn the usage cap below on for that code. Falls back to the old single
 # TESTER_ACCESS_CODE for whatever's already set in an existing deploy.
-def _load_access_codes() -> dict[str, str]:
+def _load_access_codes() -> tuple[dict[str, str], dict[str, int]]:
     raw = os.environ.get("ACCESS_CODES", "")
     if raw:
         try:
             codes = json.loads(raw)
-            if isinstance(codes, dict) and all(isinstance(k, str) and isinstance(v, str) for k, v in codes.items()):
-                return codes
-            print("[access] ACCESS_CODES is set but isn't a {code: company} JSON object -- ignoring it", flush=True)
         except json.JSONDecodeError as e:
             print(f"[access] ACCESS_CODES isn't valid JSON ({e}) -- ignoring it", flush=True)
+            codes = None
+        if isinstance(codes, dict):
+            names: dict[str, str] = {}
+            expected: dict[str, int] = {}
+            for code, value in codes.items():
+                if isinstance(value, str):
+                    names[code] = value
+                elif isinstance(value, dict) and isinstance(value.get("company"), str):
+                    names[code] = value["company"]
+                    monthly = value.get("monthly_sessions")
+                    if isinstance(monthly, int) and monthly > 0:
+                        expected[code] = monthly
+                else:
+                    print(f"[access] ACCESS_CODES entry for one code isn't a company name or {{company, monthly_sessions}} -- skipping it", flush=True)
+            return names, expected
+        if codes is not None:
+            print("[access] ACCESS_CODES is set but isn't a JSON object -- ignoring it", flush=True)
     legacy = os.environ.get("TESTER_ACCESS_CODE", "")
     if legacy:
-        return {legacy: os.environ.get("TESTER_COMPANY_NAME", "tester")}
-    return {}
+        return {legacy: os.environ.get("TESTER_COMPANY_NAME", "tester")}, {}
+    return {}, {}
 
 
-ACCESS_CODES = _load_access_codes()
+ACCESS_CODES, ACCESS_EXPECTED_MONTHLY = _load_access_codes()
 ACCESS_COOKIE = "mend_access"
 # The gate page and its own submit endpoint must stay reachable with no
 # cookie yet, or nobody could ever pass the gate in the first place.
@@ -175,6 +192,113 @@ def company_for_code(code: str | None) -> str | None:
     return ACCESS_CODES.get(code)
 
 
+# --- Usage cap per code -----------------------------------------------------
+# Abuse of a leaked code is bounded by how many sessions it starts in a
+# month, not by seats: with no accounts there's no way to tell a returning
+# employee from a new one, so a seat count can't be enforced. Two thresholds,
+# both multiples of the company's expected monthly sessions:
+#   - warn (default 2x): emails ACCESS_ALERT_EMAIL once that month, so the
+#     founder can push the company a fresh code before anyone's locked out.
+#   - cap (default 3x): new sessions on that code are refused until the
+#     month rolls over. Sessions already in progress keep going.
+# Rotation itself stays manual (swap the code in ACCESS_CODES, email the
+# company) -- see docs/pitch-strategy/34_STRIPE_CHECKOUT_SETUP.md.
+#
+# Only a count per code per calendar month (UTC) is kept, never a session
+# id, IP, or anything about who started it. Persisted to ACCESS_USAGE_FILE
+# so a plain process restart doesn't zero it; Render's disk is ephemeral,
+# so a redeploy does reset it -- fine for the rotation case (the old code is
+# gone anyway), but means the cap is a bill backstop, not an audit record.
+ACCESS_WARN_MULTIPLE = float(os.environ.get("ACCESS_WARN_MULTIPLE", "2"))
+ACCESS_CAP_MULTIPLE = float(os.environ.get("ACCESS_CAP_MULTIPLE", "3"))
+ACCESS_ALERT_EMAIL = os.environ.get("ACCESS_ALERT_EMAIL", "")
+ACCESS_USAGE_FILE = ROOT / "access_usage.json"
+CODE_LIMIT_ERROR = "code_limit"
+
+
+def _load_access_usage() -> dict:
+    try:
+        data = json.loads(ACCESS_USAGE_FILE.read_text())
+        if isinstance(data, dict) and isinstance(data.get("counts"), dict):
+            data.setdefault("warned", [])
+            return data
+    except (OSError, json.JSONDecodeError):
+        pass
+    return {"month": "", "counts": {}, "warned": []}
+
+
+_access_usage = _load_access_usage()
+
+
+def _current_usage() -> dict:
+    month = time.strftime("%Y-%m", time.gmtime())
+    if _access_usage.get("month") != month:
+        _access_usage.update({"month": month, "counts": {}, "warned": []})
+    return _access_usage
+
+
+def _save_access_usage() -> None:
+    try:
+        ACCESS_USAGE_FILE.write_text(json.dumps(_access_usage))
+    except OSError as e:
+        print(f"[access] couldn't save usage counts, keeping them in memory only: {e!r}", flush=True)
+
+
+def code_over_cap(code: str | None) -> bool:
+    expected = ACCESS_EXPECTED_MONTHLY.get(code or "")
+    if not expected:
+        return False
+    return _current_usage()["counts"].get(code, 0) >= expected * ACCESS_CAP_MULTIPLE
+
+
+def _send_usage_warning(company: str, count: int, expected: int) -> None:
+    """Same log-always, email-if-SMTP-is-configured pattern as
+    maybe_send_hr_notification. Runs on its own thread so a slow mail
+    server never holds up the session that tipped the count over."""
+    print(f"[access] usage warning: {company} code at {count} sessions this month (expected ~{expected})", flush=True)
+    if not (ACCESS_ALERT_EMAIL and SMTP_HOST and SMTP_USER and SMTP_PASS):
+        return
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = f"Thimble: {company}'s access code may have leaked"
+        msg["From"] = MAIL_FROM
+        msg["To"] = ACCESS_ALERT_EMAIL
+        msg.set_content(
+            f"{company}'s access code has started {count} sessions this month, against roughly "
+            f"{expected} expected.\n\n"
+            f"At {int(expected * ACCESS_CAP_MULTIPLE)} sessions the code stops starting new sessions "
+            "until next month. To avoid locking their employees out, send the company a new code "
+            "now and swap it into ACCESS_CODES (the old code stops working on restart).\n"
+        )
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as s:
+            s.starttls()
+            s.login(SMTP_USER, SMTP_PASS)
+            s.send_message(msg)
+    except Exception as e:
+        print(f"[access] usage warning email failed, logged above only: {e!r}", flush=True)
+
+
+def count_new_session(request: Request) -> JSONResponse | None:
+    """Call once when a request is about to start a brand-new session.
+    Returns a 429 response to send back if this code is over its cap,
+    otherwise counts the session (and fires the warning once if this one
+    crossed the warn threshold) and returns None."""
+    code = request.cookies.get(ACCESS_COOKIE)
+    expected = ACCESS_EXPECTED_MONTHLY.get(code or "")
+    if not expected:
+        return None
+    if code_over_cap(code):
+        return JSONResponse({"error": CODE_LIMIT_ERROR}, status_code=429)
+    usage = _current_usage()
+    count = usage["counts"].get(code, 0) + 1
+    usage["counts"][code] = count
+    if count >= expected * ACCESS_WARN_MULTIPLE and code not in usage["warned"]:
+        usage["warned"].append(code)
+        threading.Thread(target=_send_usage_warning, args=(ACCESS_CODES[code], count, expected), daemon=True).start()
+    _save_access_usage()
+    return None
+
+
 @app.middleware("http")
 async def tester_gate(request: Request, call_next):
     if not ACCESS_CODES:
@@ -183,6 +307,11 @@ async def tester_gate(request: Request, call_next):
     if path in ACCESS_EXEMPT_PATHS or path.startswith("/static/"):
         return await call_next(request)
     if request.cookies.get(ACCESS_COOKIE) in ACCESS_CODES:
+        # A capped code still lets API calls through so a conversation
+        # already underway can finish; only new sessions are refused, by
+        # count_new_session. Page loads go to the gate's explanation.
+        if code_over_cap(request.cookies.get(ACCESS_COOKIE)) and not path.startswith("/api/"):
+            return RedirectResponse(url="/gate?limit=1")
         return await call_next(request)
     if path.startswith("/api/"):
         return JSONResponse({"error": "access code required"}, status_code=401)
@@ -200,6 +329,8 @@ async def submit_access(request: Request):
     code = str(data.get("code") or "")
     if not ACCESS_CODES or code not in ACCESS_CODES:
         return JSONResponse({"error": "wrong code"}, status_code=403)
+    if code_over_cap(code):
+        return JSONResponse({"error": CODE_LIMIT_ERROR}, status_code=429)
     resp = JSONResponse({"ok": True})
     # httponly: the page never needs to read this back itself, only send it
     # along automatically on the next request, same as any session cookie.
@@ -938,10 +1069,13 @@ async def voice_config():
 
 
 @app.post("/api/video/start")
-async def video_start():
+async def video_start(request: Request):
     global video_conversation_id, latest_video_signal
     if not VIDEO_ENABLED:
         return JSONResponse({"error": "video mode isn't configured -- see README.md"}, status_code=400)
+    refused = count_new_session(request)
+    if refused:
+        return refused
     latest_video_signal = None
     async with httpx.AsyncClient() as http:
         try:
@@ -1085,7 +1219,7 @@ async def get_history(session_id: str | None = None):
 
 
 @app.post("/api/start")
-async def start(payload: dict = None):
+async def start(request: Request, payload: dict = None):
     # No mode param anymore -- there's no frontend mode selector (Talk it
     # through / Rehearse / For managers) to read one from. Which track
     # applies (employee conflict vs. manager coaching) and whether someone
@@ -1095,6 +1229,9 @@ async def start(payload: dict = None):
     payload = payload or {}
     conversation = get_conversation(payload.get("session_id"))
     if not conversation:
+        refused = count_new_session(request)
+        if refused:
+            return refused
         kickoff = "(Someone just opened the app. Begin the conversation now with your opening line.)"
         if TEST_SHORT_INTRO:
             kickoff += (
@@ -1107,12 +1244,16 @@ async def start(payload: dict = None):
 
 
 @app.post("/api/message")
-async def post_message(payload: dict):
+async def post_message(request: Request, payload: dict):
     text = payload.get("text", "").strip()
     if not text:
         return JSONResponse({"error": "empty message"}, status_code=400)
     session_id = payload.get("session_id") or DEFAULT_SESSION_ID
     conversation = get_conversation(session_id)
+    if not conversation:
+        refused = count_new_session(request)
+        if refused:
+            return refused
     conversation.append({"role": "user", "content": text})
     turn = sum(1 for m in conversation if m["role"] == "user")
     snapshot = list(conversation)  # before the primary call appends its own reply -- see maybe_override_via_voting
@@ -1221,12 +1362,16 @@ def stream_message_reply(conversation: list[dict], session_id: str, turn: int):
 
 
 @app.post("/api/message/stream")
-async def post_message_stream(payload: dict):
+async def post_message_stream(request: Request, payload: dict):
     text = payload.get("text", "").strip()
     if not text:
         return JSONResponse({"error": "empty message"}, status_code=400)
     session_id = payload.get("session_id") or DEFAULT_SESSION_ID
     conversation = get_conversation(session_id)
+    if not conversation:
+        refused = count_new_session(request)
+        if refused:
+            return refused
     conversation.append({"role": "user", "content": text})
     turn = sum(1 for m in conversation if m["role"] == "user")
     return StreamingResponse(stream_message_reply(conversation, session_id, turn), media_type="text/event-stream")

@@ -49,3 +49,33 @@ uvicorn server:app --reload --port 8426
 Open http://localhost:8426 in a browser. Click the `+` next to "Cases" to start a new one; Thimble opens with "What's going on?"
 
 `cases.db` (SQLite, git-ignored) is created in this directory on first run.
+
+## Access codes and usage cap
+
+Unset by default (local dev needs no setup). Set `ACCESS_CODES` in `.env` (and on Render) to require a code before any page or `/api/*` call is served. It's one JSON object with one code per company:
+
+```
+ACCESS_CODES={"ACME-7Q2X": {"company": "Acme Inc", "monthly_sessions": 150}, "BOLT-9K4M": "Bolt Co"}
+```
+
+Someone without the cookie is sent to `gate` (or gets a 401 on API calls), enters the code once, and it's remembered for 30 days. All redirects and the gate's own requests are relative, so this works under `/app/` in production.
+
+`monthly_sessions` (optional, per code) turns on the usage cap: the number of new conversations you expect the company to start in a month, counted at the first `/api/classify` turn (or a direct `POST` to create a case or session). At `ACCESS_WARN_MULTIPLE` times that (default 2) the server logs a warning and, if SMTP is configured, emails `ACCESS_ALERT_EMAIL` once that month, so you can send the company a new code before anyone is locked out. At `ACCESS_CAP_MULTIPLE` times that (default 3) the code stops starting new conversations until the UTC month rolls over; conversations already underway keep going, and the gate page tells the person to ask whoever shared the code for the current one. A code given as just a company name has no cap.
+
+To rotate a code, swap it in `ACCESS_CODES` and restart. Counts are kept per code per month in `access_usage.json` (no case ids or anything about who started them), which survives a restart but not a Render redeploy.
+
+## Access codes from Stripe
+
+With `STRIPE_SECRET_KEY` set, every paying company gets its code automatically: when Stripe confirms a subscription checkout, the app generates a code like `THM-7QK2-M9XD` and saves it on that subscription's metadata (`thimble_access_code`, plus `thimble_company`). Stripe is the only store, since Render's disk is wiped on each deploy. Codes from `ACCESS_CODES` keep working alongside these, for pilots and testers. Codes aren't case-sensitive.
+
+- **Works while paid up.** A code is accepted while its subscription is `active`, `trialing` or `past_due`, and stops working once it's cancelled or unpaid. The app reloads the live codes at startup, every 5 minutes, and on every subscription webhook. If Stripe can't be reached it keeps the last list it had, so an outage never locks out paying companies.
+- **Usage cap.** Expected monthly conversations are `max(employees bought x ACCESS_SESSIONS_PER_SEAT, ACCESS_MIN_MONTHLY_SESSIONS)`, defaults 0.5 and 20, so a 100-employee company expects 50 and is capped at 150. To change it for one company, set `thimble_monthly_sessions` in that subscription's metadata in the Stripe dashboard.
+- **Thank-you page.** `buy-thanks.html` reads `?session_id=` from Stripe's redirect and shows the buyer their code via `GET /api/stripe/checkout-code`.
+- **Rotating a leaked code:** `.venv/bin/python3 stripe_codes.py rotate <old code or sub_ id>` (needs `STRIPE_SECRET_KEY` in `.env`). It prints the new code; the old one stops working as soon as the server gets Stripe's update webhook.
+
+One-time setup:
+
+1. Stripe, **Developers > API keys > Create restricted key**: Subscriptions **Write**, Checkout Sessions **Read**, nothing else. Set it as `STRIPE_SECRET_KEY` on Render.
+2. Stripe, **Developers > Webhooks > Add endpoint**: `https://withthimble.com/app/api/stripe/webhook`, events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET` on Render.
+3. On both Payment Links, set the after-payment redirect to `https://withthimble.com/buy-thanks.html?session_id={CHECKOUT_SESSION_ID}`.
+4. Optional: turn on business name collection on the Payment Links so the company name comes through properly (otherwise it falls back to the buyer's name, then their email domain).
