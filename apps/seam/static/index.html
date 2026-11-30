@@ -1514,8 +1514,7 @@
   <div id="session-doors">
     <div class="door-frame left"><div class="door"><img class="door-mark" src="static/assets/thimble-wordmark-pink.svg" alt="Thimble"></div></div>
     <div class="door-frame right"><div class="door"></div></div>
-    <div class="door-panel" id="door-held" role="dialog" aria-labelledby="door-held-reason">
-      <p id="door-held-reason">Session paused</p>
+    <div class="door-panel" id="door-held" role="dialog" aria-label="Session paused">
       <div class="door-actions">
         <button type="button" class="door-primary" id="door-continue-btn">Continue session</button>
         <button type="button" class="door-secondary" id="door-end-btn">End session</button>
@@ -3731,9 +3730,8 @@ function openSessionDoors() {
   setDoors("open");
 }
 
-function holdSession(reason) {
+function holdSession() {
   if (!doorsOpen() || endingSession) return;
-  document.getElementById("door-held-reason").textContent = reason;
   sidebarEl.classList.add("closed");
   updateScrim();
   if (document.activeElement) document.activeElement.blur();
@@ -3794,8 +3792,8 @@ function continueSession() {
   document.getElementById("composer").focus();
 }
 
-pauseBtn.addEventListener("click", () => holdSession("Session paused"));
-stagePauseBtn.addEventListener("click", () => holdSession("Session paused"));
+pauseBtn.addEventListener("click", () => holdSession());
+stagePauseBtn.addEventListener("click", () => holdSession());
 document.getElementById("door-continue-btn").addEventListener("click", continueSession);
 document.getElementById("door-end-btn").addEventListener("click", () => endSession());
 document.getElementById("door-new-btn").addEventListener("click", () => {
@@ -3811,7 +3809,7 @@ setInterval(() => {
   // ("listening" alone is also Thimble waiting on the user, so it can't
   // stand for recording.)
   const busy = stageState === "thinking" || stageState === "talking" || !!document.querySelector(".recording, .starting");
-  if (doorsOpen() && !busy && idleFor > IDLE_PAUSE_MS) holdSession("Paused after a minute away");
+  if (doorsOpen() && !busy && idleFor > IDLE_PAUSE_MS) holdSession();
   if (document.body.classList.contains("doors-held") && idleFor > SESSION_END_MS) {
     endSession("This session ended after 30 minutes without activity.");
   }
