@@ -15,7 +15,7 @@ Nothing you say or enter is saved, so feel free to be honest.
 
 Marketing site: https://withthimble.com/
 
-Try it: https://withthimble.com/seam/
+Try it: https://withthimble.com/app/
 
 He'd really value your honest feedback, email him directly at matthewbarton@withthimble.com.
 

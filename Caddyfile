@@ -30,8 +30,23 @@
 		reverse_proxy 127.0.0.1:8424
 	}
 
-	handle_path /seam/* {
+	handle_path /app/* {
 		reverse_proxy 127.0.0.1:8460
+	}
+
+	# The app used to live at /seam/. Old links, bookmarks and installed
+	# copies get sent to the same page under /app/ (308 keeps the method).
+	# Matched exactly so /seam-story is untouched.
+	@oldapp path /seam /seam/*
+	handle @oldapp {
+		route {
+			uri strip_prefix /seam
+			redir * /app{uri} 308
+		}
+	}
+
+	handle /app {
+		redir * /app/ 308
 	}
 
 	root * .
