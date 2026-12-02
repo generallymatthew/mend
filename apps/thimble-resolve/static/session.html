@@ -4276,11 +4276,13 @@ let warmMicStream = null;
 // Confirmed live: this was the actual reason the very first press after a
 // greeting still lost its opening words even with pre-warming in place.
 let warmMicStreamPromise = null;
+// Set once getUserMedia has succeeded on this page -- see micAlreadyAllowed.
+let micOpenedThisPage = false;
 async function getWarmMicStream() {
   if (warmMicStream && warmMicStream.active) return warmMicStream;
   if (!warmMicStreamPromise) {
     warmMicStreamPromise = navigator.mediaDevices.getUserMedia(CAPTURE_MIC_CONSTRAINTS)
-      .then((s) => { warmMicStream = s; return s; })
+      .then((s) => { warmMicStream = s; micOpenedThisPage = true; return s; })
       .finally(() => { warmMicStreamPromise = null; });
   }
   return warmMicStreamPromise;
@@ -5042,7 +5044,26 @@ function armTapToTalk() {
   // getWarmMicStream itself and surfaces a real failure via showMicError,
   // same as before -- this is just an optimistic head start, not the only
   // place that can acquire the stream.
-  getWarmMicStream().catch(() => {});
+  // Only once the mic is already allowed for this site, though: pre-warming
+  // without a grant is what fired the browser's permission prompt right
+  // after the greeting, before anyone had touched the mic. With no grant
+  // yet, the first real press asks instead (startRecordingTurn's own
+  // getWarmMicStream call), and every turn after that is pre-warmed here.
+  micAlreadyAllowed().then((ok) => { if (ok) getWarmMicStream().catch(() => {}); });
+}
+
+// True when opening the mic won't show a permission prompt: either it
+// already opened once on this page, or the browser reports a standing
+// grant. Browsers without the Permissions API's 'microphone' name (Firefox)
+// throw here, which counts as not allowed -- the first press asks there.
+async function micAlreadyAllowed() {
+  if (micOpenedThisPage) return true;
+  try {
+    const status = await navigator.permissions.query({name: 'microphone'});
+    return status.state === 'granted';
+  } catch (e) {
+    return false;
+  }
 }
 
 // This page wires talkMicBtn as real hold-to-record/release-to-send push-

@@ -4026,6 +4026,51 @@ function endSession(reason) {
   document.body.classList.add("doors-instant");
 }
 
+// "End session" from the user: they watch the conversation dissolve, the
+// doors close over the empty screen, and then reopen straight away on a
+// blank conversation with Thimble's opening message. From held doors the
+// conversation is behind them, so the doors open first to show it go.
+// (Sessions that end on their own, after 30 minutes away, still stop on
+// the "Session ended" panel: nobody is there to be greeted.)
+function endAndRestart() {
+  if (endingSession) return;
+  endingSession = true;
+  stopSpeech();
+  pauseBtn.disabled = stagePauseBtn.disabled = true;
+  navNewSessionBtn.disabled = true;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  (async () => {
+    if (!doorsOpen()) {
+      setDoors("open");
+      pauseBtn.disabled = stagePauseBtn.disabled = navNewSessionBtn.disabled = true;
+      await wait(DOOR_MS);
+    }
+    document.body.classList.add("session-dissolving");
+    await wait(1300);
+    setDoors("closed");
+    await wait(DOOR_MS + 250);
+    clearSessionView();
+    showFreshIntro();
+    endingSession = false;
+    openSessionDoors();
+    startIntroMessage();
+  })();
+}
+
+// Back to the page's first-visit state: the empty thread with Thimble's
+// opening message waiting as typing dots, filled in by startIntroMessage.
+function showFreshIntro() {
+  const messagesEl = document.getElementById("messages");
+  messagesEl.innerHTML = "";
+  messagesEl.style.display = "none";
+  document.getElementById("thread-header").style.display = "none";
+  document.getElementById("intro").style.display = "";
+  const introBubble = document.getElementById("intro-msg-bubble");
+  introBubble.className = "bubble assistant pending";
+  introBubble.innerHTML = '<span class="typing-dots"><span></span><span></span><span></span></span>';
+  renderConvoList();
+}
+
 function continueSession() {
   if (activeConvo && Date.now() - lastMessageAt > SESSION_END_MS) {
     endSession("This session ended while you were away.");
@@ -4038,7 +4083,7 @@ function continueSession() {
 pauseBtn.addEventListener("click", () => holdSession());
 stagePauseBtn.addEventListener("click", () => holdSession());
 document.getElementById("door-continue-btn").addEventListener("click", continueSession);
-document.getElementById("door-end-btn").addEventListener("click", () => endSession());
+document.getElementById("door-end-btn").addEventListener("click", endAndRestart);
 document.getElementById("door-new-btn").addEventListener("click", () => {
   newConversation();
   openSessionDoors();
