@@ -703,6 +703,11 @@
     flex: 1; overflow: auto; padding: 22px 28px;
     display: flex; flex-direction: column; gap: 14px;
   }
+  /* Conversation sits at the bottom, just above the composer, and grows
+     upward, the way chat apps do. margin-top:auto on the first row rather
+     than justify-content:flex-end, which clips the top of the thread and
+     stops it scrolling once it overflows. */
+  .messages > :first-child { margin-top: auto; }
   .msg-row { display: flex; gap: 11px; align-items: flex-end; }
   .msg-row.user { justify-content: flex-end; }
   /* Thimble's real avatar shape/colors, ported from design-mockups/
@@ -833,7 +838,7 @@
     content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
     border: 6px solid transparent; border-top-color: var(--ink, #17372E);
   }
-  .mic-tip #micTipClose {
+  .mic-tip .mic-tip-close {
     position: absolute; top: 3px; right: 5px; width: 18px; height: 18px; border: none; background: transparent;
     color: #fff; opacity: .75; font-size: 14px; line-height: 1; cursor: pointer; padding: 0;
   }
@@ -858,7 +863,7 @@
     mask-image: linear-gradient(to bottom, black calc(100% - 90px), transparent 100%);
     -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 90px), transparent 100%);
   }
-  .intro .wrap { width: 100%; display: flex; flex-direction: column; gap: 20px; }
+  .intro .wrap { width: 100%; display: flex; flex-direction: column; gap: 20px; margin-top: auto; }
   .welcome-row { display: flex; align-items: flex-end; gap: 14px; }
   .welcome-row .bubble { text-align: left; }
   /* Onboarding card centers this row's column (align-items:center), and
@@ -1123,30 +1128,52 @@
        half-height it lost to keep it under the dome: 260 * .22 / 2. */
     .stage-shadow { translate: 0 -29px; }
   }
-  /* New-conversation trigger lives in the stage now too, top-left, so
-     starting over doesn't require opening the sidebar drawer first.
-     Collapsed to just the "+" circle at rest; on hover/focus it slides
-     out into a full pill with the label, instead of permanently taking
-     the width of the text. */
-  .stage-newconvo-btn {
+  /* Thimble's voice on/off, top left of Thimble's side, built like the
+     pause button opposite it (circle at rest, slides out into a pill with
+     its label on hover). Replaced the "+" new-conversation button here;
+     "New session" in the top bar does the same thing. Speaker icons, not a
+     mic, since this mutes Thimble's voice and not the user's microphone.
+     Off by default: each spoken reply is a paid text-to-speech call. */
+  .stage-sound-btn {
     position: absolute; top: 16px; left: 16px; z-index: 2;
     display: flex; align-items: center; gap: 0;
-    font-size: 12px; font-weight: 700; color: var(--ink);
-    background: var(--accent-pink-bg); border: none; border-radius: 999px;
+    font: inherit; font-size: 12px; font-weight: 700; color: var(--ink);
+    background: #17372E14; border: none; border-radius: 999px;
     height: 32px; width: 32px; padding: 0; cursor: pointer; overflow: hidden;
-    transition: width .22s ease, padding .22s ease;
+    transition: width .22s ease, padding .22s ease, background .15s ease;
   }
-  .stage-newconvo-btn .plus { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 16px; }
-  .stage-newconvo-btn .label {
+  .stage-sound-btn .icon { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .stage-sound-btn .label {
     max-width: 0; opacity: 0; white-space: nowrap; overflow: hidden;
     transition: max-width .22s ease, opacity .18s ease;
   }
-  .stage-newconvo-btn:hover, .stage-newconvo-btn:focus-visible {
-    width: 164px; padding-right: 14px; background: var(--accent-pink-active);
+  .stage-sound-btn:hover, .stage-sound-btn:focus-visible { width: 112px; padding-right: 14px; background: #17372E24; }
+  .stage-sound-btn:hover .label, .stage-sound-btn:focus-visible .label { max-width: 80px; opacity: 1; }
+  .stage-sound-btn.on { background: var(--accent-pink-bg); }
+  .stage-sound-btn.on:hover, .stage-sound-btn.on:focus-visible { background: var(--accent-pink-active); }
+  .sound-toggle .ico-on { display: none; }
+  .sound-toggle.on .ico-on { display: block; }
+  .sound-toggle.on .ico-off { display: none; }
+  #nav-sound-btn {
+    width: 28px; height: 28px; border-radius: 999px; border: none; padding: 0;
+    background: #17372E14; color: var(--ink); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
   }
-  .stage-newconvo-btn:hover .label, .stage-newconvo-btn:focus-visible .label {
-    max-width: 140px; opacity: 1;
+  #nav-sound-btn .icon { display: flex; }
+  #nav-sound-btn.on { background: var(--accent-pink-bg); }
+  @media (min-width: 861px) {
+    body[data-layout="split"] #nav-sound-btn { display: none; }
   }
+  /* One-time offer after the first voice memo: someone who talks to
+     Thimble may want to hear it talk back. Same dark bubble as .mic-tip,
+     in the same spot above the mic, with two buttons. */
+  .voice-offer { width: 230px; padding: 11px 12px; }
+  .voice-offer .vo-actions { display: flex; gap: 8px; margin-top: 9px; }
+  .voice-offer button {
+    font: inherit; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 6px 12px; cursor: pointer; border: none;
+  }
+  .voice-offer .vo-yes { background: #fff; color: var(--ink, #17372E); }
+  .voice-offer .vo-no { background: transparent; color: #fff; opacity: .8; }
   /* Pause, top right of Thimble's side, level with the + and built the
      same way; anchored right, so it opens out leftward. On narrow screens
      this side is hidden and #nav-pause-btn in the top bar takes over. */
@@ -1267,6 +1294,17 @@
   .talk-mic-btn:hover { background: #0f2a22; }
   .talk-mic-btn.starting { animation: mic-btn-starting-pulse 1s ease-in-out infinite; }
   .talk-mic-btn.recording { background: #E85D4A !important; }
+  /* The stage button is the mic people actually press in split layout
+     (the composer's .mic-wrap is hidden there), so it carries the same
+     tip and lifecycle label as the composer mic: "Hold to record" before
+     the first press, "Starting…" while the mic warms up, "Recording" once
+     the start beep fires, "Transcribing…" after release. Right-aligned to
+     the button instead of centered, since the dock sits 28px from the
+     stage's right edge and a centered 190px tip would spill past it. */
+  .hold-wrap .mic-tip { left: auto; right: 0; transform: none; }
+  .hold-wrap .mic-tip::after { left: auto; right: 46px; transform: none; }
+  .hold-wrap .mic-label { left: auto; right: 0; transform: none; font-size: 12.5px; padding: 5px 10px; }
+  .mic-label.live { color: #E85D4A; }
 
   /* Reset modal, docked to the avatar-stage box on desktop -- see the
      #reset-overlay.docked rule near the modal's own CSS: same mobile
@@ -1324,6 +1362,9 @@
     </button>
   </div>
   <div class="top-nav-actions">
+    <button id="nav-sound-btn" class="sound-toggle" type="button" aria-pressed="false" title="Thimble's voice is off">
+      <span class="icon"><svg class="ico-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 5V4L8 9H4Z"/><path d="M17 9l5 5M22 9l-5 5"/></svg><svg class="ico-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 5V4L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/></svg></span>
+    </button>
     <button id="nav-pause-btn" type="button" title="Pause session" disabled>
       <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.2"/><rect x="14" y="4" width="5" height="16" rx="1.2"/></svg>
       <span class="label">Pause</span>
@@ -1369,9 +1410,9 @@
       <span class="label">Pause session</span>
       <span class="icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.2"/><rect x="14" y="4" width="5" height="16" rx="1.2"/></svg></span>
     </button>
-    <button class="stage-newconvo-btn" id="stage-newconvo-btn" title="New conversation">
-      <span class="plus">+</span>
-      <span class="label">New conversation</span>
+    <button class="stage-sound-btn sound-toggle" id="stage-sound-btn" type="button" aria-pressed="false" title="Thimble's voice is off">
+      <span class="icon"><svg class="ico-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 5V4L8 9H4Z"/><path d="M17 9l5 5M22 9l-5 5"/></svg><svg class="ico-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 5V4L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/></svg></span>
+      <span class="label">Sound off</span>
     </button>
     <div class="stage-state"><span class="dot"></span> <span id="stage-state-label">Thimble</span></div>
     <div class="stage-avatar" id="stage-avatar">
@@ -1391,6 +1432,15 @@
     <div class="stage-shadow"></div>
     <div class="hold-dock">
       <div class="hold-wrap">
+        <div class="mic-tip stage-mic-tip" hidden>
+          Hold to record. Wait for the beep, then talk. Release to stop.
+          <button type="button" class="mic-tip-close" aria-label="Dismiss">&times;</button>
+        </div>
+<div class="mic-tip voice-offer" hidden>
+          Want to hear Thimble speak its replies?
+          <div class="vo-actions"><button type="button" class="vo-yes">Turn on sound</button><button type="button" class="vo-no">No thanks</button></div>
+        </div>
+        <div class="mic-label stage-mic-label" hidden></div>
         <svg class="hold-ring" width="104" height="104" viewBox="0 0 104 104" aria-hidden="true">
           <circle class="track" cx="52" cy="52" r="48"></circle>
           <circle class="progress" cx="52" cy="52" r="48"></circle>
@@ -1460,8 +1510,12 @@
           </div>
           <div class="mic-wrap" id="mic-wrap">
             <div class="mic-tip" id="mic-tip" hidden>
-              Hold to record, release to stop
-              <button type="button" id="micTipClose" aria-label="Dismiss">&times;</button>
+              Hold to record. Wait for the beep, then talk. Release to stop.
+              <button type="button" id="micTipClose" class="mic-tip-close" aria-label="Dismiss">&times;</button>
+            </div>
+            <div class="mic-tip voice-offer" hidden>
+              Want to hear Thimble speak its replies?
+              <div class="vo-actions"><button type="button" class="vo-yes">Turn on sound</button><button type="button" class="vo-no">No thanks</button></div>
             </div>
             <div class="mic-label" id="mic-label" hidden></div>
             <button class="mic-btn conflicts-mic" id="mic-btn" title="Hold to record a voice memo">
@@ -1907,7 +1961,6 @@ function playMicBeep(freq, durationMs) {
   } catch (e) {} // beep is a nicety, never worth failing a recording over
 }
 
-const MIC_TIP_SEEN_KEY = "seam_mic_tip_seen";
 
 // Spacing (px) between bars in the in-field waveform, and how often (ms) a
 // new bar is sampled from the live mic signal -- together these set how
@@ -1919,9 +1972,16 @@ const WAVE_SAMPLE_INTERVAL_MS = 70;
 
 function wirePushToTalk(btn, targetEl, extraBtn) {
   const wrap = btn.closest(".mic-wrap");
-  const tip = wrap.querySelector(".mic-tip");
-  const tipClose = wrap.querySelector("#micTipClose");
-  const label = wrap.querySelector(".mic-label");
+  // The tip and lifecycle label exist on both mics: the composer's own
+  // (.mic-wrap) and the stage's hold-dock (.hold-wrap). Only one of the two
+  // is ever on screen (split layout hides .mic-wrap above 860px, and hides
+  // the whole stage below it), so both get the same text and CSS decides
+  // which one shows.
+  const extraWrap = extraBtn ? extraBtn.closest(".hold-wrap") : null;
+  const wraps = extraWrap ? [wrap, extraWrap] : [wrap];
+  const tips = wraps.map((w) => w.querySelector(".mic-tip:not(.voice-offer)")).filter(Boolean);
+  const labels = wraps.map((w) => w.querySelector(".mic-label")).filter(Boolean);
+  const restPlaceholder = targetEl.getAttribute("placeholder") || "";
   // Lives inside the input field itself (see .mic-input-ticks), not next to
   // the button -- found via targetEl's own wrapper, not btn's, since that's
   // where it's actually positioned.
@@ -2023,49 +2083,86 @@ function wirePushToTalk(btn, targetEl, extraBtn) {
     waveCtx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
   }
 
-  function showTip() { tip.hidden = false; document.body.classList.add("mic-tip-open"); }
-  function hideTip() { tip.hidden = true; document.body.classList.remove("mic-tip-open"); }
-  function markTipSeen() { try { localStorage.setItem(MIC_TIP_SEEN_KEY, "1"); } catch (e) {} }
-  function tipSeen() { try { return !!localStorage.getItem(MIC_TIP_SEEN_KEY); } catch (e) { return false; } }
+  // mic-tip-open fades the bottom of the thread so the composer tip doesn't
+  // sit on top of the last message. The stage tip floats over the stage,
+  // not the thread, so only the composer tip being visible turns it on.
+  function showTip() {
+    tips.forEach((t) => { t.hidden = false; });
+    if (wrap.offsetParent !== null) document.body.classList.add("mic-tip-open");
+  }
+  function hideTip() { tips.forEach((t) => { t.hidden = true; }); document.body.classList.remove("mic-tip-open"); }
+  // A tap (press and let go before recording actually started) is the one
+  // moment someone clearly doesn't know this is hold-to-record, so that's
+  // when the tip shows, every time, not on page load. It closes itself
+  // after a few seconds, or on the next press, or with its own close button.
+  let tipTimer = null;
+  function showTipBriefly() {
+    showTip();
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(hideTip, 5000);
+  }
 
-  function showLabel(text) { label.textContent = text; label.hidden = false; }
-  function hideLabel() { label.hidden = true; }
+  function showLabel(text, live) {
+    labels.forEach((l) => { l.textContent = text; l.classList.toggle("live", !!live); l.hidden = false; });
+  }
+  function hideLabel() { labels.forEach((l) => { l.hidden = true; }); }
 
-  btn.addEventListener("mouseenter", () => { if (!tipSeen()) showTip(); });
-  btn.addEventListener("mouseleave", () => { if (!holding) hideTip(); });
-  if (tipClose) tipClose.addEventListener("click", (e) => { e.stopPropagation(); hideTip(); markTipSeen(); });
+  wraps.forEach((w) => {
+    const close = w.querySelector(".mic-tip-close");
+    if (close) close.addEventListener("click", (e) => { e.stopPropagation(); hideTip(); });
+  });
 
-  // Hover alone doesn't teach anything -- most people click/tap the mic
-  // directly without hovering first (true on desktop too, not just touch),
-  // so the hover-only triggers above never got a chance to run before the
-  // first press. Show it proactively as soon as the composer renders
-  // instead, so there's something to read before the first touch/click
-  // rather than only right as it starts recording.
-  if (!tipSeen()) showTip();
+  // Shown in the label spot for a few seconds, for messages that need to
+  // outlast the press (mic blocked).
+  let labelTimer = null;
+  function showLabelBriefly(text) {
+    showLabel(text);
+    clearTimeout(labelTimer);
+    labelTimer = setTimeout(hideLabel, 5000);
+  }
 
   async function press() {
     if (mediaRecorder) return;
     holding = true;
     releaseRequested = false;
     setStageState("listening");
-    if (!tipSeen()) { showTip(); markTipSeen(); }
+    // The label takes over the tip's spot while pressed ("wait for the
+    // beep", then "release to stop"), so the two never stack.
+    hideTip();
+    hideVoiceOffer();
+    clearTimeout(labelTimer);
     btn.classList.add("starting");
     if (extraBtn) extraBtn.classList.add("starting");
-    showLabel("Starting…");
+    // The mic takes a moment to open (getUserMedia), and anything said
+    // before the start beep is lost, so say so instead of just "Starting".
+    showLabel("Starting mic… wait for the beep");
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (e) {
       btn.classList.remove("starting");
       if (extraBtn) extraBtn.classList.remove("starting");
-      hideLabel();
-      hideTip();
+      holding = false;
       setStageState("listening");
-      alert("Couldn't access the microphone.");
+      // On screen, not an alert(): some browsers and embedded views swallow
+      // alerts, which left a blocked mic looking like a dead button.
+      showLabelBriefly(e && e.name === "NotFoundError"
+        ? "No microphone found on this device"
+        : "Microphone blocked. Allow it in your browser, then try again.");
       return;
     }
     btn.classList.remove("starting");
     if (extraBtn) extraBtn.classList.remove("starting");
+    // Let go before the mic finished opening: that was a tap, not a hold.
+    // Close the mic without recording (no start/stop beeps for a recording
+    // that never happened) and show the tip saying to hold instead.
+    if (releaseRequested) {
+      stream.getTracks().forEach((t) => t.stop());
+      hideLabel();
+      setStageState("listening");
+      showTipBriefly();
+      return;
+    }
     recordedChunks = [];
     mediaRecorder = new MediaRecorder(stream);
     mediaRecorder.ondataavailable = (e) => {
@@ -2080,8 +2177,16 @@ function wirePushToTalk(btn, targetEl, extraBtn) {
       playMicBeep(440, 110);
       const blob = new Blob(recordedChunks, { type: "audio/webm" });
       mediaRecorder = null;
-      if (blob.size < 1000) { hideLabel(); setStageState("listening"); return; }
+      // Too short to hold anything: also a tap, just one where the mic was
+      // already warm. Same tip as a tap before the mic opened.
+      if (blob.size < 1000) { hideLabel(); setStageState("listening"); showTipBriefly(); return; }
+      // Ported from Thimble Resolve's composer: the input field itself says
+      // "Transcribing…" while /api/voice runs (a few seconds), since that's
+      // where the text is about to appear. The label says it too, for when
+      // the field already has typed text and its placeholder is hidden.
       showLabel("Transcribing…");
+      targetEl.placeholder = "Transcribing…";
+      micTranscribing = true;
       setStageState("thinking");
       const form = new FormData();
       form.append("file", blob, "clip.webm");
@@ -2094,12 +2199,18 @@ function wirePushToTalk(btn, targetEl, extraBtn) {
           targetEl.value = (targetEl.value ? targetEl.value + " " : "") + data.transcript;
           targetEl.dispatchEvent(new Event("input"));
           targetEl.focus();
+          targetEl.placeholder = restPlaceholder;
+          maybeOfferVoice();
+        } else {
+          showTranscribeFailed();
         }
       } catch (e) {
-        // silent: dictation failing shouldn't block typing instead
+        // Never blocks typing, but says it failed instead of going quiet.
+        showTranscribeFailed();
       } finally {
         btn.disabled = false;
         if (extraBtn) extraBtn.disabled = false;
+        micTranscribing = false;
         hideLabel();
         setStageState("listening");
       }
@@ -2109,17 +2220,19 @@ function wirePushToTalk(btn, targetEl, extraBtn) {
     if (extraBtn) extraBtn.classList.add("recording");
     ticks.classList.add("active");
     startWaveform(stream);
-    hideLabel();
+    showLabel("Recording · release to stop", true);
     playMicBeep(880, 90);
-    // Released while getUserMedia was still resolving (release() below ran
-    // before mediaRecorder existed, so it had nothing to stop) -- honor
-    // that now instead of capturing audio the user already let go of.
-    if (releaseRequested) release();
+  }
+
+  function showTranscribeFailed() {
+    targetEl.placeholder = "Couldn't transcribe that. Try again, or type instead.";
+    setTimeout(() => { if (!targetEl.value) targetEl.placeholder = restPlaceholder; }, 4000);
   }
 
   function release() {
+    // mouseleave also calls this, including when nothing was pressed.
+    if (!holding) return;
     holding = false;
-    hideTip();
     releaseRequested = true;
     if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
   }
@@ -2621,8 +2734,19 @@ async function sendMessage() {
   composer.value = "";
   composer.style.height = "auto";
 
-  document.getElementById("intro").style.display = "none";
+  const introEl = document.getElementById("intro");
   const messagesEl = document.getElementById("messages");
+  // Thimble's opening message lives in #intro, not #messages, so hiding
+  // #intro on the first send used to make it vanish. Copy it into the
+  // thread first so it stays above the user's reply, like any chat.
+  const introBubble = document.getElementById("intro-msg-bubble");
+  // The full text, not what's on screen: if the user sends while it's
+  // still typing out, the on-screen text is only part of it.
+  if (introEl.offsetParent !== null && !messagesEl.children.length &&
+      introBubble && !introBubble.classList.contains("pending")) {
+    appendBubble(messagesEl, "assistant", INTRO_TEXT);
+  }
+  introEl.style.display = "none";
   messagesEl.style.display = "flex";
   const userBubble = appendBubble(messagesEl, "user", text);
   noteMessage();
@@ -2742,7 +2866,6 @@ function closeHelp() {
 
 document.getElementById("new-convo-btn").onclick = newConversation;
 document.getElementById("convo-empty-new-btn").onclick = newConversation;
-document.getElementById("stage-newconvo-btn").onclick = newConversation;
 document.getElementById("nav-new-session-btn").onclick = newConversation;
 document.getElementById("close-case-btn").onclick = closeCase;
 document.getElementById("send-btn").onclick = sendMessage;
@@ -2770,6 +2893,7 @@ wirePushToTalk(document.getElementById("mic-btn"), composerEl, document.getEleme
 // beat starts when the waiting room's "Start a session" is pressed, not on
 // page load, so it actually plays instead of finishing behind the overlay.
 const INTRO_DELAY_MS = 1600;
+const INTRO_TEXT = "So, what's going on? Tell me about a conflict on your team, a message you need help wording, or a hard conversation you're prepping for.";
 // Thinking while the typing dots show, then the same talking beat a real
 // reply gets -- same states the thimble-resolve app's avatar runs through.
 function startIntroMessage() {
@@ -2777,7 +2901,7 @@ function startIntroMessage() {
   setTimeout(() => {
     const introBubble = document.getElementById("intro-msg-bubble");
     if (!introBubble) { setStageState("idle"); return; }
-    revealInto(introBubble, "So, what's going on? Tell me about a conflict on your team, a message you need help wording, or a hard conversation you're prepping for.", { spoken: true });
+    revealInto(introBubble, INTRO_TEXT, { spoken: true });
   }, INTRO_DELAY_MS);
 }
 
@@ -3399,8 +3523,12 @@ function renderStageMouth(state) {
   stageMouthEl.style.borderRadius = (state === "talking" || state === "thinking") ? "50%" : "999px";
 }
 
+// True while a voice memo is at /api/voice. The avatar still shows its
+// thinking motion then, but the label says what's actually happening.
+let micTranscribing = false;
+
 function renderStageLabel() {
-  const verb = STAGE_STATE_VERB[stageState];
+  const verb = micTranscribing && stageState === "thinking" ? "Transcribing" : STAGE_STATE_VERB[stageState];
   if (verb) { stageStateLabel.textContent = `Thimble: ${verb}`; return; }
   stageStateLabel.textContent = stageThreadTitle ? `Thimble · ${stageThreadTitle}` : "Thimble";
 }
@@ -3562,6 +3690,92 @@ new MutationObserver(() => {
 // reply just appearing fully formed. Same typewriter approach the (now
 // disabled) onboarding walkthrough used, generalized to every real reply.
 const STAGE_REVEAL_MAX_MS = 1400;
+
+// ---------------------------------------------------------------------
+// Thimble's voice. Off by default; the choice is remembered per browser.
+// Audio comes from /api/speak (OpenAI text-to-speech, see server.py) and
+// is played from memory, never saved.
+// ---------------------------------------------------------------------
+const SOUND_KEY = "seam_sound_on";
+const VOICE_OFFER_KEY = "seam_voice_offer_seen";
+let soundOn = (() => { try { return localStorage.getItem(SOUND_KEY) === "1"; } catch (e) { return false; } })();
+let currentSpeech = null;
+const soundBtns = [document.getElementById("stage-sound-btn"), document.getElementById("nav-sound-btn")].filter(Boolean);
+
+function renderSoundBtns() {
+  soundBtns.forEach((btn) => {
+    btn.classList.toggle("on", soundOn);
+    btn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    btn.title = soundOn ? "Thimble's voice is on. Click to mute." : "Thimble's voice is off. Click to hear Thimble speak.";
+    const label = btn.querySelector(".label");
+    if (label) label.textContent = soundOn ? "Sound on" : "Sound off";
+  });
+}
+
+function stopSpeech() {
+  if (currentSpeech) { currentSpeech.pause(); URL.revokeObjectURL(currentSpeech.src); }
+  currentSpeech = null;
+}
+
+function setSound(on) {
+  soundOn = on;
+  try { localStorage.setItem(SOUND_KEY, on ? "1" : "0"); } catch (e) {}
+  if (!on) stopSpeech();
+  renderSoundBtns();
+  hideVoiceOffer();
+}
+
+soundBtns.forEach((btn) => btn.addEventListener("click", () => setSound(!soundOn)));
+renderSoundBtns();
+
+// Markdown markers would otherwise be read out loud.
+function speakableText(text) {
+  return text.replace(/[*_`#>]+/g, "").replace(/\[(.*?)\]\(.*?\)/g, "$1").trim();
+}
+
+async function fetchSpeech(text) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const res = await fetch(apiPath("/api/speak"), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: speakableText(text) }), signal: ctrl.signal,
+    });
+    if (!res.ok) return null;
+    const audio = new Audio(URL.createObjectURL(await res.blob()));
+    await new Promise((resolve, reject) => {
+      audio.addEventListener("loadedmetadata", resolve, { once: true });
+      audio.addEventListener("error", reject, { once: true });
+    });
+    return soundOn ? audio : null; // muted while it was loading
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function playSpeech(audio) {
+  stopSpeech();
+  currentSpeech = audio;
+  audio.addEventListener("ended", () => { if (currentSpeech === audio) stopSpeech(); }, { once: true });
+  audio.play().catch(() => {});
+}
+
+// After someone's first voice memo, offer once to turn Thimble's voice on.
+// Shown above whichever mic is on screen; marked seen as soon as it shows,
+// so it never comes back whatever they pick.
+const voiceOffers = [...document.querySelectorAll(".voice-offer")];
+function hideVoiceOffer() { voiceOffers.forEach((o) => { o.hidden = true; }); }
+function maybeOfferVoice() {
+  if (soundOn) return;
+  try { if (localStorage.getItem(VOICE_OFFER_KEY)) return; localStorage.setItem(VOICE_OFFER_KEY, "1"); } catch (e) { return; }
+  voiceOffers.forEach((o) => { o.hidden = false; });
+}
+voiceOffers.forEach((o) => {
+  o.querySelector(".vo-yes").addEventListener("click", (e) => { e.stopPropagation(); setSound(true); });
+  o.querySelector(".vo-no").addEventListener("click", (e) => { e.stopPropagation(); hideVoiceOffer(); });
+});
 function revealReply(messagesEl, text) {
   const row = document.createElement("div");
   row.className = "msg-row assistant";
@@ -3578,9 +3792,21 @@ function revealReply(messagesEl, text) {
 // a new row). opts.spoken reveals it word by word at speaking pace with
 // the stage mouth following each word (revealSpoken) instead of typing it
 // out in STAGE_REVEAL_MAX_MS.
-function revealInto(b, text, opts = {}) {
+async function revealInto(b, text, opts = {}) {
   const messagesEl = b.closest(".messages") || b.parentElement;
   const avatarEl = b.closest(".msg-row").querySelector(".avatar");
+  // With Thimble's voice on, get the audio before revealing anything, so
+  // the words and the voice start together. Typing dots cover the wait.
+  // If speech fails for any reason the reply still shows, just silently.
+  let audio = null;
+  if (soundOn) {
+    if (!b.classList.contains("pending")) {
+      b.classList.add("pending");
+      b.innerHTML = '<span class="typing-dots"><span></span><span></span><span></span></span>';
+    }
+    audio = await fetchSpeech(text);
+    if (!b.isConnected) return b;
+  }
   b.classList.remove("pending");
   b.innerHTML = "";
   messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -3588,7 +3814,11 @@ function revealInto(b, text, opts = {}) {
   avatarEl.classList.add("talking");
   setStageState("talking");
   noteMessage();
-  if (opts.spoken) return revealSpoken(b, text, avatarEl, messagesEl);
+  // Every reply goes word by word at talking pace, muted or not, so the
+  // mouth has time to move with each word. The old fast typewriter below
+  // (whole reply in STAGE_REVEAL_MAX_MS) only runs if a caller asks for it
+  // with opts.spoken === false.
+  if (opts.spoken !== false || audio) return revealSpoken(b, text, avatarEl, messagesEl, audio);
   const stepMs = Math.max(6, Math.min(22, STAGE_REVEAL_MAX_MS / Math.max(1, text.length)));
   let i = 0;
   return new Promise((resolve) => {
@@ -3622,20 +3852,37 @@ function countSyllables(word) {
   return Math.max(1, groups - (w.length > 3 && /[^aeiou]e$/.test(w) ? 1 : 0));
 }
 
-async function revealSpoken(b, text, avatarEl, messagesEl) {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function revealSpoken(b, text, avatarEl, messagesEl, audio) {
   const words = text.match(/\S+\s*/g) || [];
+  // With real audio, stretch or squeeze the word-by-word pacing so the
+  // text finishes when the voice does (the estimate below is the same
+  // syllable-count timing the silent reveal uses).
+  let scale = 1;
+  if (audio) {
+    let estimate = 0;
+    for (const chunk of words) {
+      const word = chunk.trim();
+      estimate += SPOKEN_WORD_BASE_MS + countSyllables(word) * SPOKEN_SYLLABLE_MS;
+      if (/[.?!]["')]?$/.test(word)) estimate += SPOKEN_STOP_PAUSE_MS;
+      else if (/[,;:]$/.test(word)) estimate += SPOKEN_COMMA_PAUSE_MS;
+    }
+    if (isFinite(audio.duration) && audio.duration > 0 && estimate > 0) {
+      scale = Math.max(0.4, Math.min(2.5, (audio.duration * 1000) / estimate));
+    }
+    playSpeech(audio);
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms * scale));
   let shown = "";
   for (const chunk of words) {
     if (!b.isConnected) break;
     const word = chunk.trim();
     const syl = countSyllables(word);
-    const dur = SPOKEN_WORD_BASE_MS + syl * SPOKEN_SYLLABLE_MS;
+    const dur = (SPOKEN_WORD_BASE_MS + syl * SPOKEN_SYLLABLE_MS) * scale;
     shown += chunk;
     renderBubbleText(b, shown.trimEnd());
     messagesEl.scrollTop = messagesEl.scrollHeight;
     stageSpeech = { start: performance.now(), dur, syl };
-    await wait(dur);
+    await wait(dur / scale);
     stageSpeech = { start: null };
     if (/[.?!]["')]?$/.test(word)) await wait(SPOKEN_STOP_PAUSE_MS);
     else if (/[,;:]$/.test(word)) await wait(SPOKEN_COMMA_PAUSE_MS);
@@ -3746,6 +3993,7 @@ function noteMessage() { lastMessageAt = Date.now(); noteActivity(); }
 // Tells the server to drop the conversation (same call pagehide makes)
 // and empties everything on screen behind the closed doors.
 function clearSessionView() {
+  stopSpeech();
   if (activeConvo) {
     fetch(apiPath(END_PATH[activeConvo.type](activeConvo.id)), { method: "POST", keepalive: true }).catch(() => {});
   }

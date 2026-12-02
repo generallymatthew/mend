@@ -45,11 +45,12 @@ from email.message import EmailMessage
 from pathlib import Path
 
 import gspread
+import httpx
 from anthropic import Anthropic
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from google.auth.transport.requests import AuthorizedSession
 from google.oauth2.service_account import Credentials as GoogleCredentials
@@ -1479,6 +1480,50 @@ def strip_tone_check(reply_text: str) -> dict | None:
 def truncate(text: str, n: int) -> str:
     text = " ".join(text.split())
     return text if len(text) <= n else text[: n - 1].rstrip() + "…"
+
+
+# Thimble's spoken voice, ported from apps/thimble-resolve/server.py
+# (/api/speak, synthesize_speech_openai): same OpenAI TTS model and voice
+# defaults. One difference: the mp3 goes straight back in the response and
+# is never written to disk, where Resolve saves a file and returns its URL.
+# The frontend starts muted and only calls this once someone turns the
+# speaker on, so each spoken reply is a paid call only for people who want it.
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
+OPENAI_TTS_VOICE = os.environ.get("OPENAI_TTS_VOICE", "alloy")
+OPENAI_TTS_MODEL = os.environ.get("OPENAI_TTS_MODEL", "tts-1")
+_openai_http_client = httpx.Client(timeout=30)
+
+
+def synthesize_speech_openai(text: str) -> bytes | None:
+    """Synchronous -- call via run_in_threadpool. Returns mp3 bytes, or None
+    on any failure (logged to stdout, visible in Render's Logs tab)."""
+    if not OPENAI_API_KEY:
+        print("[synthesize_speech_openai] OPENAI_API_KEY not set", flush=True)
+        return None
+    try:
+        resp = _openai_http_client.post(
+            "https://api.openai.com/v1/audio/speech",
+            headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
+            json={"model": OPENAI_TTS_MODEL, "voice": OPENAI_TTS_VOICE, "input": text},
+        )
+        resp.raise_for_status()
+    except httpx.HTTPError as e:
+        body = getattr(e, "response", None)
+        print(f"[synthesize_speech_openai] failed: {e!r}" + (f" body={body.text[:300]!r}" if body is not None else ""), flush=True)
+        return None
+    return resp.content
+
+
+@app.post("/api/speak")
+async def speak(payload: dict):
+    """Stateless: speaks whatever text it's handed, returns audio/mpeg."""
+    text = (payload.get("text") or "").strip()[:4000]
+    if not text:
+        return JSONResponse({"error": "empty text"}, status_code=400)
+    audio = await run_in_threadpool(synthesize_speech_openai, text)
+    if audio is None:
+        return JSONResponse({"error": "speech unavailable"}, status_code=503)
+    return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/voice")
