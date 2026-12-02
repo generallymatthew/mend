@@ -892,11 +892,11 @@ def maybe_send_hr_notification(session_id: str, signal: dict) -> None:
         return
     try:
         msg = EmailMessage()
-        msg["Subject"] = "Mend: anonymized conflict disclosure"
+        msg["Subject"] = "Thimble: anonymized conflict disclosure"
         msg["From"] = MAIL_FROM
         msg["To"] = HR_NOTIFY_EMAIL
         msg.set_content(
-            "An employee using Mend consented to send HR this anonymized summary. "
+            "An employee using Thimble consented to send HR this anonymized summary. "
             "No name, session identifier, or verbatim quotes are included.\n\n"
             f"Category: {signal.get('floor_triggered')}\n"
             f"Summary: {summary}\n"
@@ -1082,7 +1082,7 @@ async def video_start(request: Request):
             resp = await http.post(
                 "https://tavusapi.com/v2/conversations",
                 headers={"x-api-key": TAVUS_API_KEY},
-                json={"pal_id": TAVUS_PAL_ID, "conversation_name": "Mend intake"},
+                json={"pal_id": TAVUS_PAL_ID, "conversation_name": "Thimble intake"},
                 timeout=30,
             )
         except httpx.HTTPError as e:
