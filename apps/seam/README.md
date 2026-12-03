@@ -52,6 +52,8 @@ Open http://localhost:8426 in a browser. Click the `+` next to "Cases" to start 
 
 ## Access codes and usage cap
 
+**The gate is currently switched off** (since 2026-12-03): anyone can open the app without a code, even with `ACCESS_CODES` or `STRIPE_SECRET_KEY` set. Set `ACCESS_GATE=on` (in `.env` or on Render, then restart) to require codes again. Stripe purchases still create codes while it's off.
+
 Unset by default (local dev needs no setup). Set `ACCESS_CODES` in `.env` (and on Render) to require a code before any page or `/api/*` call is served. It's one JSON object with one code per company:
 
 ```

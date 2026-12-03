@@ -752,7 +752,16 @@ async def stripe_refresh_loop() -> None:
         await run_in_threadpool(refresh_stripe_codes)
 
 
+# The gate is off by default for now, so anyone can open the app without a
+# code. Set ACCESS_GATE=on (on Render, then restart) to require codes again;
+# Stripe purchases keep creating codes either way, so nothing is lost while
+# it's off.
+ACCESS_GATE_ON = os.environ.get("ACCESS_GATE", "off").strip().lower() == "on"
+
+
 def gate_enabled() -> bool:
+    if not ACCESS_GATE_ON:
+        return False
     return bool(ACCESS_CODES) or stripe_codes.STRIPE_ENABLED
 
 
