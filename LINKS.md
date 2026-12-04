@@ -57,6 +57,16 @@ Static `.dc.html` mockups for engineering/design handoff — same templated form
 | Mend Joint Session | [localhost:8000/pitch/design_handoffs/mend_sessions/Mend Joint Session.dc.html](<http://localhost:8000/pitch/design_handoffs/mend_sessions/Mend Joint Session.dc.html>) |
 | Simple Agent Presence (circle + mouth) | [localhost:8000/pitch/design_handoffs/simple_agent_presence/Simple Agent.dc.html](<http://localhost:8000/pitch/design_handoffs/simple_agent_presence/Simple Agent.dc.html>) |
 
+## Thimble game
+
+A game where you check in with a team after a roadmap call goes sideways, with Thimble as your private guide. It lives in its own repo, `~/Documents/Thimble-game` ([github.com/generallymatthew/thimble-game](https://github.com/generallymatthew/thimble-game)), not in this one. Start it from that repo: the client is `npm --prefix client run dev` (`:5173`) and the backend is `npm --prefix server run dev` (`:8787`, API only). Both must be running or the calls never start. The mockups need `python3 -m http.server 8731 --directory client/mockups`. All three are in that repo's `.claude/launch.json`. Local only, nothing deployed.
+
+| Page | Local |
+|---|---|
+| Play the game | [localhost:5173/](http://localhost:5173/) |
+| Thimble states demo (mockup) | [localhost:8731/thimble-states-demo.html](http://localhost:8731/thimble-states-demo.html) |
+| Time clock (mockup) | [localhost:8731/time-clock.html](http://localhost:8731/time-clock.html) |
+
 ## Hosted elsewhere (claude.ai, always up, no server needed)
 
 - [Thimble shape options](https://claude.ai/artifact/QxwTAwoqh4GpiYvG5Y5GmF) — the four dome/cone/barrel candidates compared against empathizing's shape
