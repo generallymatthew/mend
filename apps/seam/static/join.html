@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thimble: join a session</title>
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#17372E">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Team member side of a group session: type the code, then a private
+     one-to-one retro interview with Thimble. Visual language copied from
+     index.html (welcome card, pink assistant bubbles, ink user bubbles,
+     composer pill) so it reads as the same product. */
+  :root {
+    --ink: #17372E; --muted: #52605A; --faint: #83928B; --border: #CBD3CD;
+    --panel-bg: #E7ECE7; --sidebar-bg: #EEF2EE; --stage-bg: #FBF8F3;
+    --accent-pink: #F3829A; --accent-pink-bg: #FCEEF0;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: 'Manrope', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--ink); background: var(--stage-bg); }
+  .shell { height: 100%; padding: 32px; display: flex; }
+  .card { flex: 1; min-height: 0; background: #fff; border-radius: 24px; box-shadow: 0 24px 60px -28px rgba(23,55,46,.28); display: flex; flex-direction: column; overflow: hidden; }
+  .center { flex: 1; display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 28px 24px; }
+  .col { width: 100%; max-width: 520px; margin: auto 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .logo { height: 52px; width: auto; }
+  h1 { margin: 26px 0 0; font-size: 24px; font-weight: 800; letter-spacing: -0.01em; }
+  .lede { margin: 8px 0 0; font-size: 16px; line-height: 1.5; }
+  .code-input { margin-top: 24px; width: 100%; max-width: 360px; font: inherit; font-size: 30px; font-weight: 800; letter-spacing: .3em; text-align: center; text-transform: uppercase; padding: 14px 12px 14px 22px; border: 2px solid var(--border); border-radius: 16px; color: var(--ink); background: var(--accent-pink-bg); outline: none; }
+  .code-input:focus { border-color: var(--accent-pink); }
+  .primary { margin-top: 22px; padding: 0 44px; height: 50px; border-radius: 14px; border: none; background: var(--ink); color: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .primary:disabled { background: rgba(23,55,46,.12); color: var(--muted); cursor: default; }
+  .error { margin-top: 12px; min-height: 20px; font-size: 14px; color: #A3324B; }
+  .steps { list-style: none; margin: 22px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; align-self: stretch; }
+  .steps li { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.45; }
+  .num { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-pink-bg); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .trust { margin-top: 20px; display: flex; gap: 8px; align-items: flex-start; text-align: left; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+  .trust strong { color: var(--ink); }
+  .eyebrow { font-size: 12.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 26px; }
+
+  .chat-head { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 22px; border-bottom: 1px solid var(--border); }
+  .chat-head img { height: 30px; }
+  .chat-head .title { font-size: 13px; font-weight: 700; color: var(--muted); text-align: right; }
+  .messages { flex: 1; overflow-y: auto; padding: 24px 28px; display: flex; flex-direction: column; gap: 12px; }
+  .bubble { max-width: min(560px, 85%); padding: 12px 16px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
+  .bubble.assistant { align-self: flex-start; background: var(--accent-pink-bg); border-radius: 20px 20px 20px 5px; }
+  .bubble.user { align-self: flex-end; background: var(--ink); color: #fff; border-radius: 20px 20px 5px 20px; }
+  .typing-dots { display: inline-flex; gap: 4px; padding: 4px 0; }
+  .typing-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: .4; animation: dot 1.2s infinite ease-in-out; }
+  .typing-dots span:nth-child(2) { animation-delay: .15s; } .typing-dots span:nth-child(3) { animation-delay: .3s; }
+  @keyframes dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: .8; transform: translateY(-3px); } }
+  .done-note { align-self: stretch; margin-top: 6px; background: var(--sidebar-bg); border-radius: 14px; padding: 14px 16px; font-size: 14px; line-height: 1.5; }
+  .composer-row { flex-shrink: 0; padding: 16px 28px 24px; border-top: 1px solid var(--border); }
+  .composer-pill { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 18px; padding: 8px 8px 8px 16px; }
+  .composer-pill textarea { flex: 1; border: none; outline: none; resize: none; font: inherit; font-size: 16px; padding: 6px 0; max-height: 140px; color: var(--ink); background: transparent; }
+  .send-btn { width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--accent-pink); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  .send-btn:disabled { opacity: .5; cursor: default; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  [hidden] { display: none !important; }
+  @media (max-width: 600px) { .shell { padding: 12px; } .messages, .composer-row { padding-left: 16px; padding-right: 16px; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="card">
+
+    <!-- 1. Enter the code -->
+    <section class="center" id="step-code">
+      <form class="col" id="code-form">
+        <img class="logo" src="static/assets/thimble-wordmark-evergreen.svg" alt="Thimble">
+        <h1>Join a session</h1>
+        <p class="lede">Type the code you were sent.</p>
+        <label class="sr-only" for="code">Session code</label>
+        <input class="code-input" id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123">
+        <div class="error" id="code-error" role="alert"></div>
+        <button class="primary" id="code-btn" type="submit" disabled>Continue</button>
+      </form>
+    </section>
+
+    <!-- 2. What this is -->
+    <section class="center" id="step-intro" hidden>
+      <div class="col">
+        <img class="logo" src="static/assets/thimble-wordmark-evergreen.svg" alt="Thimble">
+        <h1 id="intro-title">Team retro</h1>
+        <p class="lede">A short private chat with Thimble about how it went. It takes about ten minutes.</p>
+        <div class="eyebrow" style="align-self: stretch; text-align: left">How it works</div>
+        <ol class="steps" style="margin-top: 12px">
+          <li><span class="num">1</span>Tell Thimble honestly how it went, in your own words.</li>
+          <li><span class="num">2</span>Thimble reads back what it heard. You decide what stays in.</li>
+          <li><span class="num">3</span>Your manager sees patterns across the team, never what you said.</li>
+        </ol>
+        <button class="primary" id="start-btn" type="button">Start</button>
+        <div class="error" id="start-error" role="alert"></div>
+        <div class="trust">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="flex-shrink:0; margin-top:3px" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span><strong>Private and anonymous.</strong> No sign-in. The chat isn't kept. Only the points you approve are saved, without your name, and they're deleted once the team report is made. A report needs at least 4 people.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2b. Closed -->
+    <section class="center" id="step-closed" hidden>
+      <div class="col">
+        <img class="logo" src="static/assets/thimble-wordmark-evergreen.svg" alt="Thimble">
+        <h1>This retro has closed</h1>
+        <p class="lede">It's no longer taking new interviews. If you think that's a mistake, ask the person who sent you the code.</p>
+      </div>
+    </section>
+
+    <!-- 3. Interview -->
+    <section id="step-chat" style="flex: 1; min-height: 0; display: flex; flex-direction: column" hidden>
+      <div class="chat-head">
+        <img src="static/assets/thimble-wordmark-evergreen.svg" alt="Thimble">
+        <div class="title" id="chat-title">Team retro</div>
+      </div>
+      <div class="messages" id="messages" aria-live="polite"></div>
+      <form class="composer-row" id="composer">
+        <div class="composer-pill">
+          <label class="sr-only" for="input">Message</label>
+          <textarea id="input" rows="1" placeholder="Message"></textarea>
+          <button class="send-btn" id="send" type="submit" aria-label="Send" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </form>
+    </section>
+
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const show = (id) => { for (const s of ["step-code", "step-intro", "step-closed", "step-chat"]) $(s).hidden = s !== id; };
+const clean = (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, "");
+let code = "", sessionId = null, busy = false, finished = false;
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  let data = {};
+  try { data = await res.json(); } catch (_) {}
+  return { ok: res.ok, status: res.status, data };
+}
+
+const codeInput = $("code");
+codeInput.addEventListener("input", () => {
+  codeInput.value = clean(codeInput.value);
+  $("code-btn").disabled = codeInput.value.length < 6;
+  $("code-error").textContent = "";
+});
+
+async function lookup(c) {
+  $("code-btn").disabled = true;
+  const { ok, data } = await api(`api/join/${encodeURIComponent(c)}`);
+  if (!ok) {
+    $("code-error").textContent = data.error || "Something went wrong. Try again.";
+    $("code-btn").disabled = false;
+    return;
+  }
+  code = data.code;
+  $("intro-title").textContent = `${data.name}: team retro`;
+  $("chat-title").textContent = `${data.name}: team retro`;
+  show(data.open ? "step-intro" : "step-closed");
+}
+
+$("code-form").addEventListener("submit", (e) => { e.preventDefault(); lookup(clean(codeInput.value)); });
+
+function addBubble(role, text) {
+  const b = document.createElement("div");
+  b.className = `bubble ${role}`;
+  if (text === null) b.innerHTML = '<span class="typing-dots"><span></span><span></span><span></span></span>';
+  else b.textContent = text;
+  $("messages").appendChild(b);
+  $("messages").scrollTop = $("messages").scrollHeight;
+  return b;
+}
+
+function markDone() {
+  if (finished) return;
+  finished = true;
+  const n = document.createElement("div");
+  n.className = "done-note";
+  n.innerHTML = "<strong>Your points are saved.</strong> Thanks. You can close this tab, or keep talking if there's something to add or change.";
+  $("messages").appendChild(n);
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+
+$("start-btn").addEventListener("click", async () => {
+  $("start-btn").disabled = true;
+  $("start-error").textContent = "";
+  show("step-chat");
+  const pending = addBubble("assistant", null);
+  const { ok, status, data } = await api(`api/join/${code}/start`, { method: "POST", body: "{}" });
+  if (!ok) {
+    pending.remove();
+    if (status === 410) { show("step-closed"); return; }
+    show("step-intro");
+    $("start-btn").disabled = false;
+    $("start-error").textContent = data.error || "Couldn't start. Try again.";
+    return;
+  }
+  sessionId = data.session_id;
+  pending.textContent = data.reply;
+  $("input").focus();
+});
+
+const input = $("input");
+input.addEventListener("input", () => {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 140) + "px";
+  $("send").disabled = busy || !input.value.trim();
+});
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); }
+});
+
+$("composer").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text || busy || !sessionId) return;
+  busy = true;
+  $("send").disabled = true;
+  addBubble("user", text);
+  input.value = ""; input.style.height = "auto";
+  const pending = addBubble("assistant", null);
+  const { ok, data } = await api("api/join/message", { method: "POST", body: JSON.stringify({ session_id: sessionId, text }) });
+  busy = false;
+  if (!ok) {
+    pending.textContent = data.error || "That didn't send. Try again.";
+    input.value = text;
+    $("send").disabled = false;
+    return;
+  }
+  pending.textContent = data.reply;
+  if (data.done) markDone();
+});
+
+const preset = clean(new URLSearchParams(location.search).get("code") || "");
+if (preset) { codeInput.value = preset; $("code-btn").disabled = preset.length < 6; if (preset.length >= 6) lookup(preset); }
+else codeInput.focus();
+</script>
+</body>
+</html>

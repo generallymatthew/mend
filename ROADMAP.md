@@ -18,7 +18,8 @@ phase-level checklist, living in that app's folder:
   mode of this same app, not yet built (codename Swatch)
 - [Thimble Retro](apps/thimble-retro/thimble-retro-roadmap.md) —
   pattern-only project retro; intake and team-level distillation are
-  built, there's no live group session yet (codename Loom)
+  built and now run inside the manager app (`apps/seam/retro.py`), started
+  from "Create a group session" with a join code (codename Loom)
 - [Hem](apps/hem/hem-product-roadmap.md) — cross-platform writing assistant
   (not yet built)
 

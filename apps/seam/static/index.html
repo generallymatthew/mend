@@ -1347,6 +1347,84 @@
     body[data-layout="split"] .thread-col { flex-basis: 100%; max-width: none; border-left: none; }
     body[data-layout="split"] .mic-wrap { display: flex; }
   }
+
+  /* --- Group sessions (Thimble Retro for now) ------------------------
+     "Create a group session" in the top bar opens #group-overlay: pick a
+     kind, fill in a few details, get a code to share. Retros the manager
+     created live in the menu under "Team retros" and reopen in the same
+     overlay at its status step. Owner keys are kept in localStorage
+     (thimble_retros), never sent anywhere but this app's own API. See
+     ../retro.py and the D row of the retro mockups canvas. */
+  #nav-group-btn {
+    height: 28px; padding: 0 12px 0 10px; border-radius: 999px;
+    background: var(--ink); color: #fff; display: flex; align-items: center; gap: 6px;
+    font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; border: none;
+  }
+  #nav-group-btn:hover { background: #0f2a22; }
+  @media (max-width: 600px) {
+    #nav-group-btn .label { display: none; }
+    #nav-group-btn { width: 28px; padding: 0; justify-content: center; }
+  }
+  #group-overlay {
+    display: none; position: fixed; inset: 0; z-index: 60;
+    background: rgba(251,248,243,.9); padding: 24px; overflow-y: auto;
+  }
+  #group-overlay.open { display: flex; align-items: flex-start; justify-content: center; }
+  .group-card {
+    position: relative; width: 100%; max-width: 600px; margin: auto 0;
+    background: #fff; border-radius: 24px; box-shadow: 0 24px 60px -28px rgba(23,55,46,.38);
+    padding: 30px 32px; display: flex; flex-direction: column;
+  }
+  .group-close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border: none; background: transparent; color: var(--muted); cursor: pointer; border-radius: 50%; }
+  .group-close:hover { background: var(--sidebar-bg); }
+  .group-eyebrow { font-size: 12.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .group-card h2 { margin: 6px 0 0; font-size: 24px; font-weight: 800; letter-spacing: -0.01em; }
+  .group-lede { margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
+  .group-kinds { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .group-kind {
+    display: flex; gap: 14px; align-items: flex-start; text-align: left; font: inherit; color: var(--ink);
+    background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 15px 17px; cursor: pointer;
+  }
+  .group-kind[aria-checked="true"] { background: var(--accent-pink-bg); border: 2px solid var(--accent-pink); padding: 14px 16px; }
+  .group-kind:disabled { cursor: default; opacity: .6; }
+  .group-kind .gk-icon { flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; background: var(--sidebar-bg); display: flex; align-items: center; justify-content: center; }
+  .group-kind[aria-checked="true"] .gk-icon { background: #fff; }
+  .group-kind .gk-title { display: block; font-size: 15px; font-weight: 700; }
+  .group-kind .gk-desc { display: block; margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .group-kind .gk-soon { display: inline-block; margin-left: 8px; font-size: 10.5px; font-weight: 700; color: var(--muted); background: var(--panel-bg); border-radius: 999px; padding: 1px 8px; vertical-align: 2px; }
+  .group-label { margin-top: 18px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .group-field { margin-top: 6px; font: inherit; font-size: 15px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 12px; color: var(--ink); background: #fff; }
+  .group-note { margin-top: 18px; background: var(--sidebar-bg); border-radius: 14px; padding: 14px 16px; font-size: 13px; line-height: 1.5; }
+  .group-note strong { display: block; margin-bottom: 4px; }
+  .group-note span { color: var(--muted); }
+  .group-actions { margin-top: 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .group-primary { padding: 0 36px; height: 50px; border-radius: 14px; border: none; background: var(--ink); color: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .group-primary:disabled { background: rgba(23,55,46,.12); color: var(--muted); cursor: default; }
+  .group-secondary { padding: 0 20px; height: 46px; border-radius: 14px; border: 1px solid var(--border); background: #fff; color: var(--ink); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .group-back { font: inherit; font-weight: 700; font-size: 14px; background: transparent; color: var(--ink); border: none; height: 44px; padding: 0 8px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .group-error { margin-top: 10px; min-height: 18px; font-size: 13.5px; color: #A3324B; }
+  .group-code { margin-top: 22px; display: flex; gap: 10px; justify-content: center; }
+  .group-code span { width: 54px; height: 66px; border-radius: 14px; background: var(--accent-pink-bg); font-size: 32px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .group-code .gap { width: 6px; background: none; }
+  .group-row { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .group-progress { margin-top: 22px; background: var(--sidebar-bg); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+  .group-progress .gp-head { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .group-progress .gp-head b { color: var(--ink); }
+  .group-progress .gp-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .group-progress .gp-bars i { height: 8px; border-radius: 4px; background: #fff; }
+  .group-progress .gp-bars i.on { background: #5F8569; }
+  .group-progress .gp-note { font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .group-report { margin-top: 18px; text-align: left; font-size: 14px; line-height: 1.6; white-space: pre-wrap; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; max-height: 46vh; overflow: auto; }
+  .group-step-done { text-align: center; align-items: center; display: flex; flex-direction: column; }
+  #group-step-details { display: flex; flex-direction: column; margin: 0; }
+  .group-card [hidden] { display: none !important; }
+  #retro-list { padding: 0 8px 12px; }
+  .retro-item { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; font: inherit; color: var(--ink); background: transparent; border: none; border-radius: 10px; padding: 10px; cursor: pointer; }
+  .retro-item:hover { background: rgba(255,255,255,.7); }
+  .retro-item .ri-name { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .retro-item .ri-tag { flex-shrink: 0; font-size: 10.5px; font-weight: 700; color: var(--muted); background: var(--panel-bg); border-radius: 999px; padding: 1px 8px; }
+  .retro-item .ri-tag.ready { color: #5F8569; background: #E8F0E9; }
+  .retro-empty { padding: 2px 16px 14px; font-size: 12.5px; color: var(--faint); }
 </style>
 </head>
 <body data-layout="split">
@@ -1368,6 +1446,10 @@
     <button id="nav-pause-btn" type="button" title="Pause session" disabled>
       <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.2"/><rect x="14" y="4" width="5" height="16" rx="1.2"/></svg>
       <span class="label">Pause</span>
+    </button>
+    <button id="nav-group-btn" type="button" title="Create a group session">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5M11 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5"/></svg>
+      <span class="label">Create a group session</span>
     </button>
     <button id="nav-new-session-btn" type="button" title="New session">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -1400,6 +1482,12 @@
           New conversation
         </button>
       </div>
+      <div class="sidebar-subheader" style="border-top: 1px solid rgba(23,55,46,.1); margin-top: 8px">
+        <span class="label">Team retros</span>
+        <button class="sidebar-new-btn" id="new-retro-btn" title="Create a team retro">+</button>
+      </div>
+      <div id="retro-list"></div>
+      <div class="retro-empty" id="retro-empty">None yet. Use Create a group session to start one.</div>
     </div>
   </div>
 
@@ -1580,6 +1668,78 @@
       <p id="door-ended-reason">Session ended.</p>
       <div class="door-actions">
         <button type="button" class="door-primary" id="door-new-btn">Start a new session</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="group-overlay" role="dialog" aria-modal="true" aria-labelledby="group-title">
+  <div class="group-card">
+    <button type="button" class="group-close" id="group-close" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+
+    <div id="group-step-kind">
+      <div class="group-eyebrow">Step 1 of 3</div>
+      <h2 id="group-title">Create a group session</h2>
+      <p class="group-lede">You'll get a code to share. Everyone who joins with it talks to Thimble too. What's it for?</p>
+      <div class="group-kinds" role="radiogroup" aria-label="Kind of session">
+        <button type="button" class="group-kind" role="radio" aria-checked="true" data-kind="retro">
+          <span class="gk-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/></svg></span>
+          <span><span class="gk-title">Look back on a sprint or project</span><span class="gk-desc">A team retro. Each person talks to Thimble on their own, and you see the patterns, not who said what.</span></span>
+        </button>
+        <button type="button" class="group-kind" role="radio" aria-checked="false" disabled>
+          <span class="gk-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+          <span><span class="gk-title">Give feedback on a piece of work<span class="gk-soon">Coming soon</span></span><span class="gk-desc">A collaboration session on a design, plan or doc.</span></span>
+        </button>
+        <button type="button" class="group-kind" role="radio" aria-checked="false" disabled>
+          <span class="gk-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10M7 12h6"/><path d="M4 4h16v12H9l-5 4z"/></svg></span>
+          <span><span class="gk-title">Talk through a conflict together<span class="gk-soon">Coming soon</span></span><span class="gk-desc">Each side talks to Thimble privately first, then you all meet with Thimble guiding it.</span></span>
+        </button>
+      </div>
+      <div class="group-actions" style="justify-content: center">
+        <button type="button" class="group-primary" id="group-next">Next</button>
+      </div>
+    </div>
+
+    <form id="group-step-details" hidden>
+      <div class="group-eyebrow">Step 2 of 3 &middot; Team retro</div>
+      <h2>A few details</h2>
+      <p class="group-lede">Only what Thimble needs to set it up.</p>
+      <label class="group-label" for="group-name">What are you looking back on?</label>
+      <input class="group-field" id="group-name" maxlength="80" placeholder="Sprint 14" autocomplete="off">
+      <label class="group-label" for="group-close-after">Close interviews after</label>
+      <select class="group-field" id="group-close-after">
+        <option value="3d">3 days</option>
+        <option value="7d" selected>1 week</option>
+        <option value="manual">When I close it</option>
+      </select>
+      <div class="group-note"><strong>What your team will see</strong><span>A short private chat with Thimble about how it went, about ten minutes. Nothing they say is shown to you on its own. The report needs at least 4 people.</span></div>
+      <div class="group-error" id="group-create-error" role="alert"></div>
+      <div class="group-actions">
+        <button type="button" class="group-back" id="group-back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
+        <button type="submit" class="group-primary" id="group-create">Get the code</button>
+      </div>
+    </form>
+
+    <div id="group-step-status" class="group-step-done" hidden>
+      <div class="group-eyebrow" id="gs-eyebrow">Team retro</div>
+      <h2 id="gs-title">Your retro is open</h2>
+      <p class="group-lede" id="gs-lede">Share this code with your team. They go to <strong id="gs-join-url"></strong> and type it in.</p>
+      <div class="group-code" id="gs-code" aria-label=""></div>
+      <div class="group-row" id="gs-share-row">
+        <button type="button" class="group-primary" style="height: 46px; padding: 0 22px; font-size: 14px" id="gs-copy-code">Copy code</button>
+        <button type="button" class="group-secondary" id="gs-copy-invite">Copy invite message</button>
+      </div>
+      <div class="group-progress" style="align-self: stretch">
+        <div class="gp-head"><span>Interviews done</span><b id="gs-count"></b></div>
+        <div class="gp-bars" id="gs-bars"><i></i><i></i><i></i><i></i></div>
+        <div class="gp-note" id="gs-note"></div>
+      </div>
+      <div class="group-report" id="gs-report" hidden></div>
+      <div class="group-error" id="gs-error" role="alert"></div>
+      <div class="group-row">
+        <button type="button" class="group-primary" id="gs-run-report" style="height: 46px; padding: 0 22px; font-size: 14px" hidden>See the team report</button>
+        <button type="button" class="group-secondary" id="gs-close-retro" hidden>Close interviews now</button>
+        <button type="button" class="group-secondary" id="gs-done" style="border: none">Back to my conversation</button>
       </div>
     </div>
   </div>
@@ -4158,6 +4318,196 @@ setDoors("closed");
 setTimeout(waitingRoomReady, 6000);
 
 loadConversations().finally(waitingRoomReady);
+
+// --- Group sessions (Thimble Retro for now) ------------------------------
+// See the #group-overlay CSS comment. Owner keys for retros this browser
+// created live in localStorage; losing them (clearing site data, another
+// device) means losing access to that retro's report, by design: there are
+// no accounts, and the key is the only thing that proves ownership.
+(function () {
+  const STORE = "thimble_retros";
+  const overlay = document.getElementById("group-overlay");
+  const steps = ["group-step-kind", "group-step-details", "group-step-status"];
+  const $g = (id) => document.getElementById(id);
+  let current = null; // {code, key, name}
+  let pollTimer = null;
+
+  const loadRetros = () => { try { return JSON.parse(localStorage.getItem(STORE) || "[]"); } catch (_) { return []; } };
+  const saveRetros = (list) => localStorage.setItem(STORE, JSON.stringify(list));
+  // Behind the live proxy the app is at /app/ and Caddy redirects the
+  // shorter /join to /app/join, so show that. Locally it's just ./join.
+  const joinUrl = () => location.pathname.startsWith("/app/")
+    ? location.origin + "/join"
+    : new URL("join", location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "")).href;
+  const joinUrlShort = () => joinUrl().replace(/^https?:\/\//, "");
+  const pretty = (c) => c.slice(0, 3) + " " + c.slice(3);
+
+  function showStep(id) {
+    for (const s of steps) $g(s).hidden = s !== id;
+  }
+  function openOverlay(step) {
+    overlay.classList.add("open");
+    showStep(step);
+    closeSidebarOnMobile();
+  }
+  function closeOverlay() {
+    overlay.classList.remove("open");
+    clearInterval(pollTimer); pollTimer = null;
+    current = null;
+    renderRetroList();
+  }
+
+  async function retroApi(path, method = "GET", body = null) {
+    const opts = { method, headers: { "Content-Type": "application/json" } };
+    if (current) opts.headers["X-Retro-Key"] = current.key;
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(apiPath(path), opts);
+    let data = {};
+    try { data = await res.json(); } catch (_) {}
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  function renderStatus(v) {
+    const ready = v.contributors >= v.min_contributors;
+    $g("gs-eyebrow").textContent = "Team retro";
+    $g("gs-title").textContent = v.report ? `${v.name}: team report` : (v.open ? `Your ${v.name} retro is open` : `${v.name} retro is closed`);
+    $g("gs-lede").hidden = !v.open || !!v.report;
+    $g("gs-join-url").textContent = joinUrlShort();
+    const codeEl = $g("gs-code");
+    codeEl.hidden = !v.open || !!v.report;
+    codeEl.setAttribute("aria-label", "Session code " + pretty(v.code));
+    codeEl.innerHTML = "";
+    [...v.code].forEach((ch, i) => {
+      if (i === 3) { const g = document.createElement("span"); g.className = "gap"; codeEl.appendChild(g); }
+      const t = document.createElement("span"); t.textContent = ch; t.setAttribute("aria-hidden", "true"); codeEl.appendChild(t);
+    });
+    $g("gs-share-row").hidden = !v.open || !!v.report;
+    $g("gs-count").textContent = `${v.contributors} of ${v.min_contributors}`;
+    [...$g("gs-bars").children].forEach((b, i) => b.classList.toggle("on", i < Math.min(v.contributors, v.min_contributors)));
+    let note;
+    if (v.report) note = `Made from ${v.contributors} people's interviews. Their individual points were deleted when this report was made.`;
+    else if (ready) note = "Enough people have taken part. You can see the report now, or wait for more. Seeing it closes the retro.";
+    else note = `The report unlocks at ${v.min_contributors}. With fewer, a pattern could point back to one person.` + (v.open ? " You can close this; the retro stays under Team retros in the menu." : "");
+    if (v.open && v.closes_at && !v.report) note += ` Interviews close ${new Date(v.closes_at * 1000).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}.`;
+    $g("gs-note").textContent = note;
+    $g("gs-report").hidden = !v.report;
+    // The distill prompt writes **bold** section labels; render just that.
+    $g("gs-report").innerHTML = escapeHtml(v.report || "").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    $g("gs-run-report").hidden = !!v.report || !ready;
+    $g("gs-close-retro").hidden = !v.open || !!v.report;
+  }
+
+  async function refreshStatus() {
+    if (!current) return;
+    const { ok, status, data } = await retroApi(`api/retros/${current.code}`);
+    if (!ok) {
+      $g("gs-error").textContent = status === 404
+        ? "This retro isn't on the server any more. The test server forgets everything when it restarts."
+        : "Couldn't load the latest status.";
+      return;
+    }
+    $g("gs-error").textContent = "";
+    current.view = data;
+    renderStatus(data);
+  }
+
+  function openRetro(entry) {
+    current = { ...entry };
+    $g("gs-error").textContent = "";
+    $g("gs-report").hidden = true;
+    openOverlay("group-step-status");
+    if (entry.view) renderStatus(entry.view);
+    refreshStatus();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(() => { if (current && current.view && !current.view.report) refreshStatus(); }, 15000);
+  }
+
+  async function renderRetroList() {
+    const list = loadRetros();
+    const el = $g("retro-list");
+    $g("retro-empty").style.display = list.length ? "none" : "";
+    el.innerHTML = "";
+    for (const entry of list.slice().reverse()) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "retro-item";
+      b.innerHTML = '<span class="ri-name"></span><span class="ri-tag"></span>';
+      b.querySelector(".ri-name").textContent = entry.name;
+      const tag = b.querySelector(".ri-tag");
+      tag.textContent = entry.tag || "";
+      if (entry.tag === "Report ready" || entry.tag === "Report") tag.classList.add("ready");
+      b.onclick = () => openRetro(entry);
+      el.appendChild(b);
+    }
+    // Refresh each tag in the background; drop ones the server no longer knows.
+    for (const entry of list) {
+      try {
+        const res = await fetch(apiPath(`api/retros/${entry.code}`), { headers: { "X-Retro-Key": entry.key } });
+        if (!res.ok) { entry.tag = res.status === 404 ? "Gone" : entry.tag; continue; }
+        const v = await res.json();
+        entry.tag = v.report ? "Report" : (v.contributors >= v.min_contributors ? "Report ready" : `${v.contributors} of ${v.min_contributors}`);
+      } catch (_) {}
+    }
+    saveRetros(list);
+    [...el.children].forEach((b, i) => {
+      const entry = list.slice().reverse()[i];
+      const tag = b.querySelector(".ri-tag");
+      tag.textContent = entry.tag || "";
+      tag.classList.toggle("ready", entry.tag === "Report ready" || entry.tag === "Report");
+    });
+  }
+
+  $g("nav-group-btn").onclick = () => { current = null; openOverlay("group-step-kind"); };
+  $g("new-retro-btn").onclick = () => { current = null; openOverlay("group-step-details"); setTimeout(() => $g("group-name").focus(), 0); };
+  $g("group-close").onclick = closeOverlay;
+  $g("gs-done").onclick = closeOverlay;
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) closeOverlay(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && overlay.classList.contains("open")) closeOverlay(); });
+  $g("group-next").onclick = () => { openOverlay("group-step-details"); setTimeout(() => $g("group-name").focus(), 0); };
+  $g("group-back").onclick = () => showStep("group-step-kind");
+
+  $g("group-step-details").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $g("group-name").value.trim();
+    if (!name) { $g("group-create-error").textContent = "Give it a name, like Sprint 14."; return; }
+    $g("group-create").disabled = true;
+    $g("group-create-error").textContent = "";
+    const { ok, data } = await retroApi("api/retros", "POST", { name, close_after: $g("group-close-after").value });
+    $g("group-create").disabled = false;
+    if (!ok) { $g("group-create-error").textContent = data.error || "Couldn't create it. Try again."; return; }
+    const entry = { code: data.code, key: data.owner_key, name: data.name, tag: `0 of ${data.min_contributors}` };
+    const list = loadRetros(); list.push(entry); saveRetros(list);
+    $g("group-name").value = "";
+    openRetro({ ...entry, view: data });
+  });
+
+  async function copy(text, btn) {
+    try { await navigator.clipboard.writeText(text); } catch (_) { return; }
+    const was = btn.textContent; btn.textContent = "Copied"; setTimeout(() => (btn.textContent = was), 1500);
+  }
+  $g("gs-copy-code").onclick = (e) => current && copy(current.code, e.currentTarget);
+  $g("gs-copy-invite").onclick = (e) => {
+    if (!current) return;
+    const link = joinUrl() + "?code=" + current.code;
+    copy(`I've set up a private retro for ${current.name} with Thimble. It's a short one-to-one chat, about ten minutes, and nothing you say is shown to me on its own. I only see patterns across the team once at least 4 people have taken part.\n\nGo to ${link}\nor go to ${joinUrlShort()} and enter the code ${pretty(current.code)}.`, e.currentTarget);
+  };
+  $g("gs-close-retro").onclick = async () => {
+    if (!confirm("Close interviews now? Nobody else will be able to join with this code.")) return;
+    const { ok, data } = await retroApi(`api/retros/${current.code}/close`, "POST");
+    if (ok) { current.view = data; renderStatus(data); }
+  };
+  $g("gs-run-report").onclick = async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true; btn.textContent = "Writing the report…";
+    $g("gs-error").textContent = "";
+    const { ok, data } = await retroApi(`api/retros/${current.code}/report`, "POST");
+    btn.disabled = false; btn.textContent = "See the team report";
+    if (!ok) { $g("gs-error").textContent = data.error || "Couldn't make the report. Try again."; return; }
+    current.view = data;
+    renderStatus(data);
+  };
+
+  renderRetroList();
+})();
 </script>
 </body>
 </html>

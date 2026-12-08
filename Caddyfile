@@ -49,6 +49,14 @@
 		redir * /app/ 308
 	}
 
+	# Short link for team members joining a group session (Thimble Retro):
+	# withthimble.com/join?code=X goes to the app's join page. {uri} keeps
+	# the query string. The join page itself is public (exempt from the
+	# access gate in apps/seam/server.py).
+	handle /join {
+		redir * /app{uri} 302
+	}
+
 	root * .
 
 	@staticfile {

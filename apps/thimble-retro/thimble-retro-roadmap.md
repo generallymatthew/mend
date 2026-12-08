@@ -78,3 +78,37 @@ and lower-stakes pain than the top three.
       team lands on together during the call. No mechanism for this
       exists yet; the distillation step only extracts structural
       patterns (what's wrong/working), not commitments going forward.
+
+## Phase 1: live inside the manager app
+
+- [x] **2026-12-08: moved into `apps/seam`** (`retro.py`, `static/join.html`),
+      started from the top-bar "Create a group session" button. Closes the
+      gaps that kept this prototype off the live site: a retro is a
+      server-issued code plus an owner key (no more free-text sprint name
+      anyone could pull a report for), confirmed findings persist in the
+      app db until the report runs and are then deleted, running the report
+      closes the retro, and there's no unauthenticated reset. Team members
+      join at `/join` with the code. Tests: `apps/seam/tests/test_retro.py`.
+      This folder stays as the original standalone prototype.
+- [ ] Ship it. Built and tested locally on 2026-12-08 but held back from
+      deploy at the user's request: it's the planned direction, not ready
+      to go live yet.
+- [ ] Open question for shipping: persistence on the live site. Production
+      runs `SEAM_TEST_MODE=true` (in-memory db), so a deploy or restart
+      wipes open retros and the codes people were sent stop working.
+      Options: attach a Render disk (small monthly cost, a few seconds of
+      downtime per deploy) and turn test mode off, or keep it as is and
+      avoid deploying while a retro is open.
+- [ ] Tell the manager when the report is ready (today they have to open
+      the retro to see the count).
+- [ ] Decide whether the manager's own interview counts toward the
+      minimum of 4 (today nothing stops them joining with their own code).
+- [ ] Open question (2026-12-08, undecided): should the code screen give
+      the manager a private "manager link" to save? There are no accounts,
+      so access to a retro's report is a secret key kept only in the
+      browser that created it. Opening Thimble on another device, or
+      clearing browser data, loses that retro's report. A saved link
+      carrying the key would restore it on any device. Not worth it if
+      managers nearly always use the same computer; revisit once real
+      managers are running retros.
+

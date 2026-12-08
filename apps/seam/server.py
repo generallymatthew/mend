@@ -584,6 +584,12 @@ def get_case_sessions(conn: sqlite3.Connection, case_id: str) -> list[dict]:
 
 app = FastAPI()
 
+# Thimble Retro (team retro behind "Create a group session"): its own
+# module so this file doesn't grow another few hundred lines. See retro.py.
+import retro  # noqa: E402
+retro.init(db)
+app.include_router(retro.router)
+
 
 @app.on_event("startup")
 async def warm_whisper_model():
@@ -633,6 +639,13 @@ async def index():
 @app.get("/survey")
 async def survey_page():
     return FileResponse(ROOT / "static" / "survey.html")
+
+
+@app.get("/join")
+async def join_page():
+    # Where team members type a group session code. Public: exempt from
+    # the access gate, since the people joining don't have an access code.
+    return FileResponse(ROOT / "static" / "join.html")
 
 
 @app.get("/survey/post")
@@ -909,7 +922,7 @@ async def access_gate(request: Request, call_next):
     if not gate_enabled():
         return await call_next(request)
     path = request.url.path
-    if path in ACCESS_EXEMPT_PATHS or path.startswith("/static/"):
+    if path in ACCESS_EXEMPT_PATHS or path.startswith("/static/") or path == "/join" or path.startswith("/api/join/"):
         return await call_next(request)
     code = request.cookies.get(ACCESS_COOKIE)
     if company_for_code(code):
