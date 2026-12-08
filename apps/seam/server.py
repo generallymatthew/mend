@@ -1093,11 +1093,10 @@ async def resolve_general(body: ResolveGeneralRequest):
     return obj
 
 
-@app.get("/api/cases")
-async def list_cases():
-    with db() as conn:
-        rows = conn.execute("SELECT * FROM cases ORDER BY updated_at DESC").fetchall()
-        return [case_row_to_dict(r) for r in rows]
+# No list endpoints for cases, meeting sessions or written sessions: they
+# returned every row to any visitor. The app now looks up only the
+# conversations started in its own tab, by id (see loadConversations in
+# static/index.html).
 
 
 class CaseCreate(BaseModel):
@@ -1583,13 +1582,6 @@ def strip_meeting_signal(reply_text: str) -> tuple[str, dict | None]:
         return visible, None
 
 
-@app.get("/api/meeting-sessions")
-async def list_meeting_sessions():
-    with db() as conn:
-        rows = conn.execute("SELECT * FROM meeting_sessions ORDER BY updated_at DESC").fetchall()
-        return [meeting_session_row_to_dict(r) for r in rows]
-
-
 @app.post("/api/meeting-sessions")
 async def create_meeting_session(request: Request = None):
     if request is not None and (refused := count_new_conversation(request)):
@@ -1709,7 +1701,7 @@ async def post_meeting_message(session_id: str, body: Message):
 #   first opened) -- never the last session reopened, for speed.
 # - A session's row in written_sessions isn't created until its first
 #   exchange actually completes (see post_written_message below), and
-#   list_written_sessions only returns rows with a preview. A draft typed
+#   the app's sidebar only shows sessions with a preview. A draft typed
 #   and abandoned never becomes a list item; one that got a reply does.
 
 def written_session_row_to_dict(row: sqlite3.Row) -> dict:
@@ -1725,15 +1717,6 @@ def written_session_row_to_dict(row: sqlite3.Row) -> dict:
 def get_written_session(conn: sqlite3.Connection, session_id: str) -> dict | None:
     row = conn.execute("SELECT * FROM written_sessions WHERE id = ?", (session_id,)).fetchone()
     return written_session_row_to_dict(row) if row else None
-
-
-@app.get("/api/written-sessions")
-async def list_written_sessions():
-    with db() as conn:
-        rows = conn.execute(
-            "SELECT * FROM written_sessions WHERE preview IS NOT NULL ORDER BY updated_at DESC"
-        ).fetchall()
-        return [written_session_row_to_dict(r) for r in rows]
 
 
 @app.post("/api/written-sessions")

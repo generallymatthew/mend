@@ -1569,7 +1569,9 @@
     <div class="door-frame left"><div class="door"><img class="door-mark" src="static/assets/thimble-wordmark-pink.svg" alt="Thimble"></div></div>
     <div class="door-frame right"><div class="door"></div></div>
     <div class="door-panel" id="door-held" role="dialog" aria-label="Session paused">
+      <p id="door-copy-note" hidden>Copy your plan before you end, if you want to keep it.</p>
       <div class="door-actions">
+        <button type="button" class="door-secondary" id="door-copy-btn" hidden>Copy plan</button>
         <button type="button" class="door-primary" id="door-continue-btn">Continue session</button>
         <button type="button" class="door-secondary" id="door-end-btn">End session</button>
       </div>
@@ -2310,17 +2312,27 @@ function conversationPreview(c) {
   return c.preview || "";
 }
 
+// Conversations started in this tab only (id -> type). The server has no
+// list endpoint, so the sidebar looks up just these, by id, and forgets
+// them on reload or when a session ends.
+const tabConvos = new Map();
+
 async function loadConversations() {
-  const [caseRows, meetingRows, writtenRows] = await Promise.all([
-    fetch(apiPath("/api/cases")).then((r) => r.json()),
-    fetch(apiPath("/api/meeting-sessions")).then((r) => r.json()),
-    fetch(apiPath("/api/written-sessions")).then((r) => r.json()),
-  ]);
-  conversations = [
-    ...caseRows.map((c) => ({ ...c, type: c.kind === "coaching" ? "coaching" : "conflict" })),
-    ...meetingRows.map((m) => ({ ...m, type: "meeting" })),
-    ...writtenRows.map((s) => ({ ...s, type: "written" })),
-  ].sort((a, b) => b.updated_at - a.updated_at);
+  const rows = await Promise.all([...tabConvos].map(async ([id, type]) => {
+    try {
+      const res = await fetch(apiPath(GET_PATH[type](id)));
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (CASE_LIKE_TYPES.includes(type)) {
+        return { ...data.case, type: data.case.kind === "coaching" ? "coaching" : "conflict" };
+      }
+      if (type === "written" && !data.session.preview) return null;
+      return { ...data.session, type };
+    } catch {
+      return null;
+    }
+  }));
+  conversations = rows.filter(Boolean).sort((a, b) => b.updated_at - a.updated_at);
   renderConvoList();
 }
 
@@ -2485,9 +2497,14 @@ function updatePlanStrip(steps) {
   dotEl.classList.toggle("all-done", !next);
 }
 
+// Plain-text copy of whatever plan or strategy is on screen, for the
+// Copy plan button on the paused doors. Lives only in this page.
+let planCopyText = "";
+
 function renderStrategyPoints(session) {
   const wrap = document.getElementById("strategy-points-wrap");
   updateMeetingStrip(session);
+  planCopyText = (session.strategy_text || "").trim();
   if (!session.strategy_text) {
     wrap.innerHTML = `<div class="strategy-placeholder">Not ready yet -- keep talking it through, the final strategy lands here.</div>`;
     return;
@@ -2502,6 +2519,9 @@ function renderPlan(steps) {
   const container = document.getElementById("plan-steps");
   container.innerHTML = "";
   updatePlanStrip(steps);
+  planCopyText = steps.map((s, i) =>
+    `${i + 1}. ${s.done ? "[done] " : ""}${s.text}` + (s.note ? `\n   Note: ${s.note}` : "")
+  ).join("\n");
   if (!steps.length) {
     container.innerHTML = `<div class="strategy-placeholder">No action items yet -- keep talking it through, or add one below.</div>`;
     return;
@@ -2827,6 +2847,7 @@ async function sendMessage() {
     });
     const obj = await resolveRes.json();
     activeConvo = { id: obj.id, type };
+    tabConvos.set(obj.id, type);
     pendingTurns = null;
     pendingHistory = null;
     showPanelsForType(type);
@@ -3531,6 +3552,9 @@ function renderStageLabel() {
 function setStageState(state) {
   stageState = state;
   renderStageLabel();
+  // The 60s pause clock starts when Thimble finishes, not when the reply
+  // started, so a long reply doesn't eat the user's reading time.
+  if (state !== "thinking" && state !== "talking" && typeof noteActivity === "function") noteActivity();
 }
 
 // Everything below is applyThimbleState + updateThimbleMotion from
@@ -3977,8 +4001,32 @@ function holdSession() {
   sidebarEl.classList.add("closed");
   updateScrim();
   if (document.activeElement) document.activeElement.blur();
+  const hasPlan = !!(activeConvo && planCopyText);
+  const copyBtn = document.getElementById("door-copy-btn");
+  copyBtn.hidden = document.getElementById("door-copy-note").hidden = !hasPlan;
+  copyBtn.textContent = "Copy plan";
   setDoors("held");
 }
+
+document.getElementById("door-copy-btn").addEventListener("click", async (e) => {
+  const btn = e.currentTarget;
+  try {
+    await navigator.clipboard.writeText(planCopyText);
+    btn.textContent = "Copied";
+    return;
+  } catch {}
+  // Fallback for browsers or embeds that block the async clipboard API.
+  const ta = document.createElement("textarea");
+  ta.value = planCopyText;
+  ta.setAttribute("readonly", "");
+  ta.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch {}
+  ta.remove();
+  btn.textContent = ok ? "Copied" : "Couldn't copy";
+});
 
 // Activity only counts while the doors are open: moving the mouse over
 // the closed doors isn't using the session.
@@ -3991,11 +4039,15 @@ function clearSessionView() {
   stopSpeech();
   if (activeConvo) {
     fetch(apiPath(END_PATH[activeConvo.type](activeConvo.id)), { method: "POST", keepalive: true }).catch(() => {});
+    tabConvos.delete(activeConvo.id);
+    const endedId = activeConvo.id;
+    conversations = conversations.filter((c) => c.id !== endedId);
   }
   activeConvo = null;
   pendingTurns = null;
   pendingHistory = null;
   roster = {};
+  planCopyText = "";
   document.body.classList.remove("session-dissolving");
   document.getElementById("thread-header").style.display = "none";
   document.getElementById("intro").style.display = "none";
