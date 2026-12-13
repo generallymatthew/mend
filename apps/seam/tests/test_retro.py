@@ -11,7 +11,6 @@ import sys
 from pathlib import Path
 
 os.environ["SEAM_TEST_MODE"] = "true"
-os.environ.setdefault("LOOM_MIN_CONTRIBUTORS", "4")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -70,6 +69,11 @@ assert c.get("/api/join/ZZZZZZ").status_code == 404
 # Unconfirmed interview records nothing; confirmed ones count once each
 assert interview(code, confirm=False)["done"] is False
 assert c.get(f"/api/retros/{code}", headers=H).json()["contributors"] == 0
+
+# Report refused only when nobody has confirmed an interview (no team-size minimum)
+r = c.post(f"/api/retros/{code}/report", headers=H)
+assert r.status_code == 409 and r.json()["contributors"] == 0, r.text
+assert "min_contributors" not in c.get(f"/api/retros/{code}", headers=H).json()
 for _ in range(3):
     assert interview(code)["done"] is True
 assert c.get(f"/api/retros/{code}", headers=H).json()["contributors"] == 3
@@ -79,19 +83,21 @@ with server.db() as conn:
     stored = json.loads(conn.execute("SELECT findings_json FROM retro_contributions WHERE code = ?", (code,)).fetchone()[0])
 assert set(stored[0]) == {"summary", "sentiment", "likely_cause"}, stored
 
-# Report refused below the floor
-r = c.post(f"/api/retros/{code}/report", headers=H)
-assert r.status_code == 409, r.text
-
-# Fourth person, then the report runs, closes the retro, and deletes findings
-interview(code)
+# With 3 people the report runs, closes the retro, and deletes findings
 r = c.post(f"/api/retros/{code}/report", headers=H)
 assert r.status_code == 200, r.text
 v = r.json()
-assert v["report"] == "Report from 4 people" and v["contributors"] == 4 and not v["open"], v
+assert v["report"] == "Report from 3 people" and v["contributors"] == 3 and not v["open"], v
 with server.db() as conn:
     assert conn.execute("SELECT COUNT(*) FROM retro_contributions WHERE code = ?", (code,)).fetchone()[0] == 0
 assert c.post(f"/api/join/{code}/start").status_code == 410
+
+# A one-person retro can run its report too
+r = c.post("/api/retros", json={"name": "Solo", "close_after": "7d"})
+code1, key1 = r.json()["code"], r.json()["owner_key"]
+interview(code1)
+r = c.post(f"/api/retros/{code1}/report", headers={"X-Retro-Key": key1})
+assert r.status_code == 200 and r.json()["report"] == "Report from 1 people", r.text
 
 # Manual close stops new interviews
 r = c.post("/api/retros", json={"name": "Q3 launch", "close_after": "manual"})

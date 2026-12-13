@@ -44,14 +44,22 @@ and lower-stakes pain than the top three.
       positive findings (standups, deploys) from "what's working" since
       neither had a second corroborating contributor.
 - [x] Decide the minimum team size before "patterns" stop being traceable
-      back to an individual by elimination — set to 4 (`LOOM_MIN_CONTRIBUTORS`
-      env var), not the more obvious-looking 3: with only 3, a 2-of-3
-      corroborated pattern can often be narrowed to "the one who didn't
-      say it" by elimination. `/api/distill` refuses to run below this
-      floor (409, states how many more are needed) rather than silently
-      producing a report anyway. Still a first conservative default, not
-      a validated number — real org team-size distribution and
-      re-identification by writing style are both untested.
+      back to an individual by elimination. **2026-12-13: no minimum.** The
+      user doesn't want team size to be a cap or a requirement, so the
+      report runs once at least one person has confirmed an interview (it
+      needs something to distill), and the manager decides when enough
+      people have taken part. `LOOM_MIN_CONTRIBUTORS` is gone.
+      Trade-off accepted, kept here so it isn't lost: the earlier floor was
+      4 (set 2026-11-06), not 3, because with 3 people a point 2 of them
+      raised can often be traced to them by the one who didn't raise it.
+      With 2 people, every reported point was raised by both. That 4 was a
+      conservative first guess, never tested against real team sizes or
+      re-identification by writing style.
+      The separate 2-person corroboration rule in the distill prompt is
+      unchanged: a point only reaches the report if at least two people
+      raised it. So a 1-person retro always reports no patterns (the prompt
+      says so plainly), and small retros of 2 or 3 work but carry the risk
+      above.
 - [x] Per-person confirmation gate added to intake (Phase 3 of
       `facilitator-loom-intake-system-prompt.md`): nothing is recorded
       into a sprint's contributor pool until the person has seen a plain-
@@ -59,19 +67,16 @@ and lower-stakes pain than the top three.
       specific-to-that-readback yes (`confirmed: true` in the signal) —
       not just reaching the end of the conversation. They can drop, reword,
       or add findings before confirming, as many rounds as needed.
-- [x] Decide output format (2026-11-21): aggregated pattern report only,
-      emailed to whoever initiated the sprint's retro, nothing persisted
-      server-side. Considered and rejected a Seam-style durable
-      `plan_steps` table (Seam's case plan is meant to be revisited over
-      weeks, which is a different job): Thimble Retro's one job is
-      helping people be honest without fear of blame, not being a
-      system of record for engineering process. Email reuses the
-      existing `smtplib` pattern from `../thimble-resolve/digest.py` and
-      `../thimble-resolve/feedback_alert.py` -- no new infrastructure.
-      Where the team's org keeps that report after (Jira, Confluence,
-      nowhere) is out of scope, same as a scrum master's notes today.
-      Not yet built: capturing the initiator's email at `/api/start`,
-      and the actual send step.
+- [x] Decide output format (2026-11-21): aggregated pattern report only.
+      Considered and rejected a Seam-style durable `plan_steps` table
+      (Seam's case plan is meant to be revisited over weeks, which is a
+      different job): Thimble Retro's one job is helping people be honest
+      without fear of blame, not being a system of record for engineering
+      process. Where the team's org keeps that report after (Jira,
+      Confluence, nowhere) is out of scope, same as a scrum master's notes
+      today. **2026-12-13:** the report is not emailed to anyone (the user's
+      call; the 2026-11-21 plan to email it to whoever started the retro
+      was never built and is dropped). The manager reads it in the app.
 - [ ] Decide whether the live group session (not yet built -- see
       `../../system diagrams/spring-retro-flow.html`) produces anything
       beyond the pattern report, e.g. a decisions/action-items list the
@@ -101,8 +106,8 @@ and lower-stakes pain than the top three.
       avoid deploying while a retro is open.
 - [ ] Tell the manager when the report is ready (today they have to open
       the retro to see the count).
-- [ ] Decide whether the manager's own interview counts toward the
-      minimum of 4 (today nothing stops them joining with their own code).
+- [ ] Decide whether the manager's own interview should count in the
+      report (today nothing stops them joining with their own code).
 - [ ] Open question (2026-12-08, undecided): should the code screen give
       the manager a private "manager link" to save? There are no accounts,
       so access to a retro's report is a secret key kept only in the

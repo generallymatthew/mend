@@ -3,10 +3,13 @@
 A manager creates a team retro from the "Create a group session" button
 and gets a short code. Team members open /join, type the code, and have a
 private one-to-one interview with Thimble, driven by
-../facilitator-thimble-retro-intake-system-prompt.md. Once at least
-MIN_CONTRIBUTORS people have confirmed their findings, the manager (and only
-the manager, by the owner key returned at creation) can run the team-level
-pattern report, driven by ../facilitator-thimble-retro-distillation-system-prompt.md.
+../facilitator-thimble-retro-intake-system-prompt.md. Once at least one
+person has confirmed their findings, the manager (and only the manager, by
+the owner key returned at creation) can run the team-level pattern report,
+driven by ../facilitator-thimble-retro-distillation-system-prompt.md. There
+is no team-size minimum: the manager decides when enough people have taken
+part. The distill prompt still only reports a point raised by at least two
+people, so a one-person retro reports no patterns.
 
 Ported from ../thimble-retro/server.py (the standalone prototype), with the
 three gaps that kept it from going live closed:
@@ -54,9 +57,10 @@ INTAKE_PROMPT = (ROOT.parent / "facilitator-thimble-retro-intake-system-prompt.m
 DISTILL_PROMPT = (ROOT.parent / "facilitator-thimble-retro-distillation-system-prompt.md").read_text()
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5")
 
-# 4, not 3: with 3 contributors a 2-of-3 pattern can often be narrowed to
-# "the one who didn't say it" by elimination. See thimble-retro-roadmap.md.
-MIN_CONTRIBUTORS = int(os.environ.get("LOOM_MIN_CONTRIBUTORS", "4"))
+# No team-size minimum (removed 2026-12-13 at the user's request). The report
+# only needs one confirmed interview, since there's nothing to distill from
+# zero. Trade-off kept on record in thimble-retro-roadmap.md: with 3 or fewer
+# people, a point 2 of them raised can often be traced back by elimination.
 
 # No 0/O, 1/I/L: the code is read aloud and typed by hand.
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -158,7 +162,6 @@ def owner_view(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         "closes_at": row["closes_at"],
         "open": is_open(row),
         "contributors": count,
-        "min_contributors": MIN_CONTRIBUTORS,
         "report": row["report"],
     }
 
@@ -239,11 +242,10 @@ async def run_report(code: str, request: Request):
             json.loads(r["findings_json"])
             for r in conn.execute("SELECT findings_json FROM retro_contributions WHERE code = ? ORDER BY id", (row["code"],))
         ]
-    if len(contributions) < MIN_CONTRIBUTORS:
+    if not contributions:
         return JSONResponse({
-            "error": f"{MIN_CONTRIBUTORS - len(contributions)} more interview(s) needed before the report can run.",
-            "contributors": len(contributions),
-            "min_contributors": MIN_CONTRIBUTORS,
+            "error": "Nobody has finished an interview yet, so there's nothing to report.",
+            "contributors": 0,
         }, status_code=409)
     report = await run_in_threadpool(distill_blocking, contributions)
     if report is None:

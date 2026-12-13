@@ -49,15 +49,9 @@ INTAKE_PROMPT_FILE = ROOT.parent / "facilitator-thimble-retro-intake-system-prom
 DISTILL_PROMPT_FILE = ROOT.parent / "facilitator-thimble-retro-distillation-system-prompt.md"
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5")
 
-# Minimum number of *completed* interviews for a sprint before distillation
-# will run at all -- the team-level floor flagged as unresolved in
-# thimble-retro-roadmap.md. 4, not the more obvious-looking 3: with only 3
-# contributors, a 2-of-3 corroborated pattern can often be narrowed to "the
-# one person who didn't say it" by elimination, which defeats the point.
-# Still a first conservative default, not a validated number -- see the
-# roadmap for why this isn't a solved problem yet (a real org's team-size
-# distribution, re-identification by writing style, etc. are all untested).
-MIN_CONTRIBUTORS = int(os.environ.get("LOOM_MIN_CONTRIBUTORS", "4"))
+# No team-size minimum (removed 2026-12-13 at the user's request): the report
+# runs once at least one interview is confirmed. See the roadmap for the
+# small-team anonymity trade-off this accepts.
 
 load_dotenv(ROOT / ".env")
 
@@ -177,15 +171,12 @@ async def post_message(payload: dict):
 
 @app.get("/api/distill")
 async def distill(sprint: str):
-    """?sprint=<name> -> {report} or {error, contributors, min_contributors}"""
+    """?sprint=<name> -> {report} or {error, contributors}"""
     contributors = completed_by_sprint.get(sprint, [])
-    if len(contributors) < MIN_CONTRIBUTORS:
+    if not contributors:
         return JSONResponse({
-            "error": f"only {len(contributors)} completed interview(s) for this sprint, "
-                     f"need at least {MIN_CONTRIBUTORS} before a pattern report can run "
-                     f"without risking individual attribution",
-            "contributors": len(contributors),
-            "min_contributors": MIN_CONTRIBUTORS,
+            "error": "no completed interviews for this sprint yet",
+            "contributors": 0,
         }, status_code=409)
     report = await run_in_threadpool(distill_blocking, contributors)
     return {"report": report, "contributors": len(contributors)}

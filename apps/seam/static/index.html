@@ -1410,9 +1410,6 @@
   .group-progress { margin-top: 22px; background: var(--sidebar-bg); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; text-align: left; }
   .group-progress .gp-head { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: var(--muted); }
   .group-progress .gp-head b { color: var(--ink); }
-  .group-progress .gp-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .group-progress .gp-bars i { height: 8px; border-radius: 4px; background: #fff; }
-  .group-progress .gp-bars i.on { background: #5F8569; }
   .group-progress .gp-note { font-size: 12px; line-height: 1.5; color: var(--muted); }
   .group-report { margin-top: 18px; text-align: left; font-size: 14px; line-height: 1.6; white-space: pre-wrap; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; max-height: 46vh; overflow: auto; }
   .group-step-done { text-align: center; align-items: center; display: flex; flex-direction: column; }
@@ -1731,7 +1728,6 @@
       </div>
       <div class="group-progress" style="align-self: stretch">
         <div class="gp-head"><span>Interviews done</span><b id="gs-count"></b></div>
-        <div class="gp-bars" id="gs-bars"><i></i><i></i><i></i><i></i></div>
         <div class="gp-note" id="gs-note"></div>
       </div>
       <div class="group-report" id="gs-report" hidden></div>
@@ -4368,7 +4364,7 @@ loadConversations().finally(waitingRoomReady);
   }
 
   function renderStatus(v) {
-    const ready = v.contributors >= v.min_contributors;
+    const ready = v.contributors > 0;
     $g("gs-eyebrow").textContent = "Team retro";
     $g("gs-title").textContent = v.report ? `${v.name}: team report` : (v.open ? `Your ${v.name} retro is open` : `${v.name} retro is closed`);
     $g("gs-lede").hidden = !v.open || !!v.report;
@@ -4382,12 +4378,12 @@ loadConversations().finally(waitingRoomReady);
       const t = document.createElement("span"); t.textContent = ch; t.setAttribute("aria-hidden", "true"); codeEl.appendChild(t);
     });
     $g("gs-share-row").hidden = !v.open || !!v.report;
-    $g("gs-count").textContent = `${v.contributors} of ${v.min_contributors}`;
-    [...$g("gs-bars").children].forEach((b, i) => b.classList.toggle("on", i < Math.min(v.contributors, v.min_contributors)));
+    $g("gs-count").textContent = String(v.contributors);
     let note;
     if (v.report) note = `Made from ${v.contributors} people's interviews. Their individual points were deleted when this report was made.`;
-    else if (ready) note = "Enough people have taken part. You can see the report now, or wait for more. Seeing it closes the retro.";
-    else note = `The report unlocks at ${v.min_contributors}. With fewer, a pattern could point back to one person.` + (v.open ? " You can close this; the retro stays under Team retros in the menu." : "");
+    else if (ready) note = "You can see the report now, or wait for more people. Seeing it closes the retro."
+      + (v.contributors === 1 ? " A point only goes in the report when at least two people raised it, so with one interview it won't show any patterns yet." : "");
+    else note = "Nobody has finished an interview yet." + (v.open ? " You can close this; the retro stays under Team retros in the menu." : "");
     if (v.open && v.closes_at && !v.report) note += ` Interviews close ${new Date(v.closes_at * 1000).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}.`;
     $g("gs-note").textContent = note;
     $g("gs-report").hidden = !v.report;
@@ -4444,7 +4440,7 @@ loadConversations().finally(waitingRoomReady);
         const res = await fetch(apiPath(`api/retros/${entry.code}`), { headers: { "X-Retro-Key": entry.key } });
         if (!res.ok) { entry.tag = res.status === 404 ? "Gone" : entry.tag; continue; }
         const v = await res.json();
-        entry.tag = v.report ? "Report" : (v.contributors >= v.min_contributors ? "Report ready" : `${v.contributors} of ${v.min_contributors}`);
+        entry.tag = v.report ? "Report" : `${v.contributors} done`;
       } catch (_) {}
     }
     saveRetros(list);
@@ -4474,7 +4470,7 @@ loadConversations().finally(waitingRoomReady);
     const { ok, data } = await retroApi("api/retros", "POST", { name, close_after: $g("group-close-after").value });
     $g("group-create").disabled = false;
     if (!ok) { $g("group-create-error").textContent = data.error || "Couldn't create it. Try again."; return; }
-    const entry = { code: data.code, key: data.owner_key, name: data.name, tag: `0 of ${data.min_contributors}` };
+    const entry = { code: data.code, key: data.owner_key, name: data.name, tag: "0 done" };
     const list = loadRetros(); list.push(entry); saveRetros(list);
     $g("group-name").value = "";
     openRetro({ ...entry, view: data });

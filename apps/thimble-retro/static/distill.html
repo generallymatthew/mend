@@ -30,7 +30,7 @@ document.getElementById('go').addEventListener('click', async () => {
     const res = await fetch('/api/distill?sprint=' + encodeURIComponent(sprint));
     const data = await res.json();
     if (!res.ok) {
-      note.textContent = data.error + ` (${data.contributors}/${data.min_contributors} completed interviews)`;
+      note.textContent = data.error;
       return;
     }
     note.textContent = `${data.contributors} completed interview(s) fed into this report.`;

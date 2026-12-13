@@ -1283,8 +1283,8 @@ a recurring per-sprint cadence the way Loom's retro is.
    anonymized/pooled. Reasoning: a retro's threat model is retaliation for
    naming a structural cause, which crit feedback doesn't carry — a crit's
    value depends on the designer being able to follow up with the actual
-   person who made the point. Loom's corroboration floor (4-contributor
-   minimum, singleton findings dropped) does **not** carry over either, for
+   person who made the point. Loom's corroboration rule (singleton findings
+   dropped) does **not** carry over either, for
    the same reason: a single reviewer's catch is often the most valuable
    thing in a crit, not a liability to be dropped for lack of a second
    source.
