@@ -119,8 +119,8 @@
     <a class="toc-link" data-target="discovery" href="#discovery"><span class="toc-step">01</span>Discovery <span class="toc-count">6</span></a>
     <a class="toc-link" data-target="framing" href="#framing"><span class="toc-step">02</span>Problem framing <span class="toc-count">6</span></a>
     <a class="toc-link" data-target="ideation" href="#ideation"><span class="toc-step">03</span>Ideation <span class="toc-count">20</span></a>
-    <a class="toc-link" data-target="prototype" href="#prototype"><span class="toc-step">04</span>Prototype <span class="toc-count">6</span></a>
-    <a class="toc-link" data-target="testing" href="#testing"><span class="toc-step">05</span>User testing &amp; hypotheses <span class="toc-count">3</span></a>
+    <a class="toc-link" data-target="prototype" href="#prototype"><span class="toc-step">04</span>Prototype <span class="toc-count">9</span></a>
+    <a class="toc-link" data-target="testing" href="#testing"><span class="toc-step">05</span>User testing &amp; hypotheses <span class="toc-count">4</span></a>
     <a class="toc-link" data-target="gtm" href="#gtm"><span class="toc-step">06</span>Go-to-market strategy <span class="toc-count">13</span></a>
     <a class="toc-link" data-target="decks" href="#decks"><span class="toc-step">07</span>Pitch decks <span class="toc-count">3</span></a>
     <a class="toc-link" data-target="social" href="#social"><span class="toc-step">08</span>Social media <span class="toc-count">5</span></a>
@@ -464,13 +464,16 @@
     </div>
 
     <div class="card">
-      <h3>Anonymous invite mechanics: shared access code + peer nudges</h3>
+      <h3>Company access code: single shared code, usage-capped, now live <span class="flag">&mdash; updated</span></h3>
       <ul>
-        <li>A single shared company access code (distributed via onboarding packet or poster) plus a personal email proves "I work here" without any directory, SSO, or work email ever touching Thimble</li>
-        <li>Invite links are crypto-shredded once resolved &mdash; the encryption key is destroyed, not just the record deleted</li>
-        <li>A third party who's noticed tension (not involved) can nudge both people toward a session via two named, non-anonymous invite links &mdash; an earlier anonymous-suggester design was rejected once it became clear there's no delivery channel that could hide the suggester's identity anyway</li>
+        <li>Landed distribution design (superseding an earlier "personal email proves I work here" check, which isn't part of the shipped design): Thimble pushes one shared company-wide code to a single named contact at the company, through whatever channel the company already uses internally &mdash; no per-employee code, no login, no admin dashboard, and no per-employee identity verification at all</li>
+        <li>Rejected along the way, each for its own leak/trust/cost reason: a mandatory IT-pushed install, per-employee activation codes, a live intranet widget pinging Thimble's servers, a TOTP self-rotating code, a self-serve company lookup page, and a persistent company admin login</li>
+        <li>Abuse is bounded by a monthly usage cap per code, not by code secrecy &mdash; at 2x a company's expected session count Thimble proactively pushes a new code; at 3x the code stops starting new sessions until next month (built in <code>apps/seam/server.py</code>, <code>count_new_conversation</code>)</li>
+        <li>As of 2026-11-30, codes are generated and rotated automatically from the Stripe subscription itself (<code>apps/seam/stripe_codes.py</code>) rather than hand-edited; a real $20 pilot purchase was verified live end-to-end &mdash; code issued, code opened the app, Stripe webhook delivered</li>
+        <li>Invite links for a specific joint session are a separate mechanic, unchanged: crypto-shredded once resolved, and a third party who's noticed tension (not involved) can still nudge both people toward a session via two named, non-anonymous invite links</li>
       </ul>
-      <div class="fit"><b>Fits:</b> the zero-trace architecture and trust-moat promise in Problem framing &mdash; identity never has to cross into company systems to use Thimble.</div>
+      <div class="meta-row"><span class="tag status-live">decided &amp; live</span></div>
+      <div class="fit"><b>Fits:</b> the zero-trace architecture and trust-moat promise in Problem framing. <b>Source:</b> <code>IDEAS.md</code> "Distribution mechanism" section (2026-11-13/14, revised 2026-11-30); <code>STATUS.md</code> 2026-11-30 entries ("Stripe codes verified live," "Access codes from Stripe subscriptions").</div>
     </div>
 
     <div class="card">
@@ -618,7 +621,7 @@
 
   <!-- ===================== 04 PROTOTYPE ===================== -->
   <details class="category" id="prototype" open>
-    <summary><span class="chev">&#9656;</span><span class="step-num">04</span><h2>Prototype</h2><span class="cat-count">7</span></summary>
+    <summary><span class="chev">&#9656;</span><span class="step-num">04</span><h2>Prototype</h2><span class="cat-count">9</span></summary>
     <div class="cat-body">
     <p class="cat-note">Things that exist as running code, not just a writeup.</p>
 
@@ -696,12 +699,34 @@
       <div class="meta-row"><span class="tag status-live">built, one open bug</span></div>
       <div class="fit"><b>Fits:</b> Splice is only name-dropped elsewhere (app concept ranking, naming conventions) &mdash; this is its actual Prototype entry.</div>
     </div>
+
+    <div class="card">
+      <h3>Sidebar leaked every stored conversation to any visitor, now fixed</h3>
+      <ul>
+        <li>Found in code (not confirmed live): <code>GET /api/cases</code>, <code>/api/meeting-sessions</code> and <code>/api/written-sessions</code> in the manager app returned every stored row with no access check, and the app loaded all three into the sidebar on page load &mdash; any visitor could see other managers' case titles, tension summaries, next actions and meeting goals (role-anonymized, but still other people's situations)</li>
+        <li>Fix: all three list endpoints removed; the sidebar now tracks only conversations started in the current browser tab (<code>tabConvos</code> in <code>apps/seam/static/index.html</code>), looked up by id, dropped when a session ends, and empty on reload</li>
+        <li>Real gap this surfaced, still open: <code>cases.db</code> still keeps case anchors, plan steps, meeting strategy and written titles on disk, with 6-hourly backups and a Google Drive mirror &mdash; so the "never recorded"/"isn't kept" copy is still not fully true for this app</li>
+      </ul>
+      <div class="meta-row"><span class="tag status-live">fixed, checked locally</span></div>
+      <div class="fit"><b>Tension with:</b> the trust moat / zero-trace promise in Problem framing &mdash; the open gap above is the same architectural question, not yet resolved. <b>Source:</b> <code>STATUS.md</code>, 2026-12-08 entry.</div>
+    </div>
+
+    <div class="card">
+      <h3>Thimble game &mdash; a check-in game after a roadmap call goes sideways</h3>
+      <ul>
+        <li>A game where you check in with a team after a roadmap call goes sideways, with Thimble as your private guide</li>
+        <li>Lives in its own separate repo (<code>github.com/generallymatthew/thimble-game</code>), not this one &mdash; a real client + backend (API only), both must be running for calls to start</li>
+        <li>Local only, nothing deployed; linked from <code>launchpad.html</code> and <code>LINKS.md</code></li>
+      </ul>
+      <div class="meta-row"><span class="tag status-live">built, local only</span></div>
+      <div class="fit"><b>Status:</b> new app concept, not yet weighed against the existing app-concept-strength table in Ideation. <b>Source:</b> <code>LINKS.md</code> "Thimble game" section.</div>
+    </div>
     </div>
   </details>
 
   <!-- ===================== 05 USER TESTING & HYPOTHESIS VALIDATION ===================== -->
   <details class="category" id="testing" open>
-    <summary><span class="chev">&#9656;</span><span class="step-num">05</span><h2>User testing &amp; hypothesis validation</h2><span class="cat-count">3</span></summary>
+    <summary><span class="chev">&#9656;</span><span class="step-num">05</span><h2>User testing &amp; hypothesis validation</h2><span class="cat-count">4</span></summary>
     <div class="cat-body">
     <p class="cat-note">What real tester feedback and benchmark runs actually said back, including when it disagreed with the pitch.</p>
 
@@ -737,6 +762,17 @@
         <li>Goal includes validating a $200&ndash;500/yr L&amp;D-stipend buyer path with at least one real manager</li>
       </ul>
       <div class="fit"><b>Source:</b> <code>mend-todo-list.html</code>, <code>seam-testers.html</code>.</div>
+    </div>
+
+    <div class="card">
+      <h3>Hard-conversations bucket missed layoffs and managing-up, now fixed</h3>
+      <ul>
+        <li>Real finding: the user watched Thimble tell a manager that "my team is worried about layoffs" was "more of an anxiety/rumor problem than a conflict" &mdash; the manager app's <code>coaching</code> bucket (marketed as "Hard Conversation") was only ever defined as performance/conduct feedback to one direct report, so the classifier fell through to the general prompt, which said the mismatch out loud</li>
+        <li>Fix: <code>CLASSIFY_SYSTEM_PROMPT</code> in <code>apps/seam/server.py</code> now defines coaching as any hard conversation the manager has to have themselves &mdash; one report, the whole team about layoffs/reorg/bad news, or their own boss &mdash; and the general/conflict prompts now forbid telling someone their situation "isn't a conflict" or comparing it to a category</li>
+        <li>Verified with direct API calls: layoffs, layoffs plus "vibes are off in meetings," and "tell my boss the launch date isn't realistic" all now classify as coaching; peer code-review friction still correctly classifies as conflict</li>
+      </ul>
+      <div class="meta-row"><span class="tag status-live">found &amp; fixed, verified</span></div>
+      <div class="fit"><b>Source:</b> <code>STATUS.md</code>, 2026-12-02 entry ("Thimble's conversation buckets and the Mend-to-Thimble rename").</div>
     </div>
     </div>
   </details>
@@ -1023,38 +1059,32 @@
     <p class="cat-note">Naming, mark, mascot, and voice &mdash; decided where noted, open where not.</p>
 
     <div class="card">
-      <h3>Naming structure: Seam / Thimble / Mend <span class="flag">&mdash; decided</span></h3>
+      <h3>Naming structure: everything converged on Thimble <span class="flag">&mdash; updated, supersedes Seam/Thimble/Mend split</span></h3>
       <ul>
-        <li><b>Seam</b> &mdash; the app name, the only name a new user needs to learn up front</li>
-        <li><b>Thimble</b> &mdash; the AI persona's name, learned naturally by interacting with the app, introduced in-context (the AI introduces itself), never pre-explained</li>
-        <li><b>Mend</b> &mdash; the company name, doesn't appear anywhere user-facing right now</li>
+        <li>The original three-tier split (Seam the app name / Thimble the AI persona / Mend the invisible company name, decided 2026-10-23) is gone: once an LLC and revenue existed, the user registered the company itself as <b>Thimble LLC</b>, replacing both the old company name (Mend) and the old app name (Seam) everywhere a user can see them &mdash; decided 2026-11-18</li>
+        <li>The manager app itself (internal codename Seam, <code>apps/seam</code>) now reads user-facing as just "Thimble," and moved from <code>/seam/</code> to <code>withthimble.com/app/</code> on 2026-11-30 (old <code>/seam/*</code> links 308-redirect there)</li>
+        <li>Thimble is now simultaneously the company name, the manager app's user-facing name, and the AI persona's name inside every app &mdash; deliberate, since the company is named after the persona, not a coincidence to resolve</li>
+        <li>Internal feature/codenames (Seam, Suture, Loom, Swatch, Spool, Splice) are unchanged at the code level &mdash; directories, loggers, signal tags &mdash; only user-visible copy moved</li>
       </ul>
-      <p class="bullet-lead">Why:</p>
-      <ul>
-        <li>Three new names at once is too much cognitive load for a first-time user</li>
-        <li>The fix isn't collapsing to one name, it's making sure only Seam hits the user before they've built context</li>
-        <li>"Mend" as a visible product name also implies the user is broken and needs fixing, which isn't the message</li>
-        <li>No LLC or revenue yet, so there's no legal/billing surface (ToS, invoices, a "who processes your data" page) forcing "Mend" into view &mdash; revisit once there's a registered entity or paying customers</li>
-      </ul>
-      <div class="meta-row"><span class="tag status-decided">decided 2026-10-23</span></div>
-      <div class="fit"><b>How to apply:</b> don't expose "Mend" in-product UI, marketing copy, or onboarding flows; Seam is the only name that should appear before a user starts using the product.</div>
+      <div class="meta-row"><span class="tag status-decided">decided &amp; live</span></div>
+      <div class="fit"><b>Source:</b> <code>STATUS.md</code> 2026-11-18 ("Public-facing 'Mend'/'Seam' rename to 'Thimble'") and 2026-11-30 ("Serve the Thimble app at /app/"). <b>Note:</b> <code>README.md</code> and <code>ROADMAP.md</code> still describe the old Mend/Seam split and haven't caught up to this rename; this card follows the more current <code>STATUS.md</code> record.</div>
     </div>
 
     <div class="card">
-      <h3>App &amp; feature naming conventions</h3>
-      <p class="bullet-lead">Shipped app codenames (sewing/textile theme):</p>
+      <h3>App &amp; feature naming conventions <span class="flag">&mdash; updated</span></h3>
+      <p class="bullet-lead">Shipped, user-facing product names (renamed 2026-11-21), internal codename in parens &mdash; only the codename appears in code (directories, loggers, signal tags):</p>
       <ul>
-        <li><b>Thimble</b> &mdash; the solo conflict-resolution app overall</li>
-        <li><b>Suture</b> &mdash; the live two-person joint session inside Thimble</li>
-        <li><b>Seam</b> &mdash; the manager app</li>
-        <li><b>Spool</b> &mdash; the sign-up/invite entry point</li>
-        <li><b>Splice</b> &mdash; live group consensus over Zoom</li>
+        <li><b>Thimble Resolve</b> (codename: the original "Thimble" app name) &mdash; the solo conflict-resolution app overall, intake &rarr; joint session</li>
+        <li><b>Thimble Resolve Live</b> (codename: Suture) &mdash; the live two-person joint session inside Thimble Resolve</li>
+        <li><b>Thimble Retro</b> (codename: Loom) &mdash; pattern-only project retro; per-person interviews and team-level distillation are built, no live group session yet</li>
+        <li><b>Thimble Critique</b> and <b>Thimble Collab</b> (codename: Swatch) &mdash; design critique and preflight design collaboration, same app split mainly by headcount; Critique's intake and text-first live group session are built, Collab and real audio aren't</li>
+        <li>The manager app (codename: Seam) &mdash; user-facing just "Thimble," served at withthimble.com/app/</li>
+        <li><b>Spool</b> &mdash; the sign-up/invite entry point (internal name, not user-facing)</li>
+        <li><b>Splice</b> &mdash; live group consensus over Zoom (internal name, not user-facing)</li>
       </ul>
-      <p class="bullet-lead">Unbuilt concepts, same pattern:</p>
+      <p class="bullet-lead">Still unbuilt:</p>
       <ul>
-        <li><b>Swatch</b> &mdash; designer preflight collaboration</li>
-        <li><b>Loom</b> &mdash; pattern-only project retro</li>
-        <li><b>Hem</b> &mdash; cross-platform writing assistant</li>
+        <li><b>Hem</b> &mdash; cross-platform writing assistant, concept only</li>
       </ul>
       <p class="bullet-lead">Deeper copy lexicon, not yet adopted:</p>
       <ul>
@@ -1066,7 +1096,7 @@
         <li><i>Tension Gauge</i> &mdash; the Watcher concept</li>
         <li><i>The Dissolving Suture</i> &mdash; the core value prop: clean resolution, no scar tissue</li>
       </ul>
-      <div class="fit"><b>Status:</b> app codenames are live naming conventions; the copy lexicon is unadopted &mdash; risk of reading as twee to a skeptical enterprise buyer, needs testing against real HR buyers before baking into shipped copy.</div>
+      <div class="fit"><b>Source:</b> <code>README.md</code> "App names" section; <code>STATUS.md</code> 2026-11-21 ("Renamed the four non-conflict-resolution app flows...") and 2026-11-30 ("Serve the Thimble app at /app/"). <b>Status:</b> the copy lexicon below is unadopted &mdash; risk of reading as twee to a skeptical enterprise buyer, needs testing against real HR buyers before baking into shipped copy.</div>
     </div>
 
     <div class="card">
