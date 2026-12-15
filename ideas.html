@@ -121,8 +121,8 @@
     <a class="toc-link" data-target="ideation" href="#ideation"><span class="toc-step">03</span>Ideation <span class="toc-count">20</span></a>
     <a class="toc-link" data-target="prototype" href="#prototype"><span class="toc-step">04</span>Prototype <span class="toc-count">9</span></a>
     <a class="toc-link" data-target="testing" href="#testing"><span class="toc-step">05</span>User testing &amp; hypotheses <span class="toc-count">4</span></a>
-    <a class="toc-link" data-target="gtm" href="#gtm"><span class="toc-step">06</span>Go-to-market strategy <span class="toc-count">13</span></a>
-    <a class="toc-link" data-target="decks" href="#decks"><span class="toc-step">07</span>Pitch decks <span class="toc-count">3</span></a>
+    <a class="toc-link" data-target="gtm" href="#gtm"><span class="toc-step">06</span>Go-to-market strategy <span class="toc-count">16</span></a>
+    <a class="toc-link" data-target="decks" href="#decks"><span class="toc-step">07</span>Pitch decks <span class="toc-count">4</span></a>
     <a class="toc-link" data-target="social" href="#social"><span class="toc-step">08</span>Social media <span class="toc-count">5</span></a>
     <a class="toc-link" data-target="brand" href="#brand"><span class="toc-step">09</span>Brand identity <span class="toc-count">5</span></a>
     <a class="toc-link" data-target="talks" href="#talks"><span class="toc-step">10</span>Talks &amp; presentations <span class="toc-count">5</span></a>
@@ -756,12 +756,12 @@
       <h3>Seam manager test cohort protocol</h3>
       <ul>
         <li>Self-run the demo first; instrument the <code>session_events</code> table for eval metrics before recruiting anyone</li>
-        <li>Recruit via Reddit (r/techmanagers, r/ExperiencedDevs, r/ProductManagement) using comments/DMs only, never a link in the post itself, to dodge spam filters; plus targeted LinkedIn DMs to first-time managers with 1&ndash;2 years' tenure</li>
+        <li>Recruit via Reddit (r/techmanagers, r/ExperiencedDevs, r/ProductManagement) using comments/DMs only, never a link in the post itself, to dodge spam filters; plus targeted LinkedIn DMs to first-time managers with 1&ndash;2 years' tenure; plus a personal-network channel, a drafted referral email a spouse/partner sends on the founder's behalf to managers in their own professional network</li>
         <li>Run a baseline "how do you currently handle conflict" survey before any exposure to the tool, and a separate post-session survey, specifically to measure a real delta rather than a general impression</li>
         <li>Tester instructions are explicitly "break it, don't be polite," with distinct example roleplay scenarios per audience (manager vs. employee)</li>
         <li>Goal includes validating a $200&ndash;500/yr L&amp;D-stipend buyer path with at least one real manager</li>
       </ul>
-      <div class="fit"><b>Source:</b> <code>mend-todo-list.html</code>, <code>seam-testers.html</code>.</div>
+      <div class="fit"><b>Source:</b> <code>mend-todo-list.html</code>, <code>seam-testers.html</code>, <code>pitch/pitch-scripts/spouse-manager-referral.md</code>.</div>
     </div>
 
     <div class="card">
@@ -779,7 +779,7 @@
 
   <!-- ===================== 06 GO-TO-MARKET STRATEGY ===================== -->
   <details class="category" id="gtm" open>
-    <summary><span class="chev">&#9656;</span><span class="step-num">06</span><h2>Go-to-market strategy</h2><span class="cat-count">13</span></summary>
+    <summary><span class="chev">&#9656;</span><span class="step-num">06</span><h2>Go-to-market strategy</h2><span class="cat-count">16</span></summary>
     <div class="cat-body">
     <p class="cat-note">How Thimble gets paid, and how it reaches buyers.</p>
 
@@ -794,6 +794,18 @@
         <li>Explicitly rejected per-session gift-card incentives for using the tool &mdash; creates a moral hazard and conflicts with the identity-tracking promise (paying someone per use requires knowing who used it)</li>
       </ul>
       <div class="fit"><b>How to apply:</b> don't suggest enterprise-tier pricing or features that assume large deal sizes.</div>
+    </div>
+
+    <div class="card">
+      <h3>Headless enterprise architecture: no portal, no accounts, email-only</h3>
+      <ul>
+        <li>The rule: no admin portal, no user accounts, no backdoor &mdash; not a policy promise, an absence of the infrastructure a promise would otherwise be protecting</li>
+        <li>The one-way pipeline: Stripe Checkout/Payment Link handles billing (Thimble never builds or stores a payment form) &rarr; a rotating access code or blind claim token (no SSO, no per-employee profile rows) &rarr; the ephemeral session itself &rarr; a scheduled one-way monthly digest email to the HR/risk contact ("42 sessions run | ~118 hrs reclaimed | 0 statutory escalations"), no login portal, no drill-down</li>
+        <li>Relationship management (onboarding, invoicing, support, the digest) runs through a single inbox, not a ticketing system or customer dashboard &mdash; a deliberate "Zero-UI"/email-native go-to-market that also cuts months of SSO/RBAC/billing-portal engineering</li>
+        <li>Removing the infrastructure, not just promising not to misuse it, is what makes "there is no manager login, not even a hidden one" independently verifiable rather than a policy claim</li>
+      </ul>
+      <div class="meta-row"><span class="tag status-decided">decided 2026-11-17</span></div>
+      <div class="fit"><b>Fits:</b> the trust moat (Problem framing) and the Company access code card above &mdash; this is the fuller architectural rule that card's Stripe-driven code issuance is one instance of. <b>Source:</b> <code>docs/pitch-strategy/03_TECHNICAL_ARCHITECTURE_AND_WATCHER.md</code>, "Headless Enterprise Architecture: No Portal, No Accounts, Email-Only."</div>
     </div>
 
     <div class="card">
@@ -903,6 +915,20 @@
     </div>
 
     <div class="card">
+      <h3>Success metrics &amp; pilot readout: measuring Thimble without reading transcripts</h3>
+      <ul>
+        <li>The rule: every metric is either a count of an action (opened it, finished, copied a plan, came back, renewed) or a one-tap self-report &mdash; nothing derived from what anyone said</li>
+        <li>Explicitly rejected as content-derived and zero-trace-breaking: "structural reframe rate"/attribution-flip scoring, speed-to-resolution timestamps (requires linking sessions to a person over time), and theme heatmaps for HR (de-identified themes still point at individuals on a small team) &mdash; structural themes stay scoped to Thimble Retro's own minimum-contributor floor, not Thimble Resolve</li>
+        <li>The metric set, strongest first: outcome proxies ("did you have the conversation?", "how did it go?", renewal/seat growth), engagement proxies (plan copied/exported, finished vs. dropped early, return on the same device, sharing), and org-level pulses (manager confidence before/day 60, an HRBP's own rough count) &mdash; if only three, pick "did you have the conversation," return use, and renewal</li>
+        <li>Pilot readout replaces a heavier 90-day HR scorecard with a short page sized to a $20/month pilot: usage and return count, conversation-happened/how-it-went with response counts, plans copied, safety-floor escalation count only, and a confidence pulse if run</li>
+        <li>Positioning that came out of the same brainstorm: pitch Thimble as meeting prep (nobody wakes up wanting "conflict resolution," they dread a 2pm 1:1, so no stigma and managers become core users &mdash; guarded against becoming a tool for building a case against an IC) and as a sanctioned alternative to "Shadow AI" (stop pasting work situations into personal ChatGPT accounts)</li>
+        <li>Rollout-copy accuracy rule: "saves no transcripts" and "no account needed" are true; "saves nothing" and "zero prompts leaked to public AI" are not (Seam keeps meeting titles/goals/strategy text as metadata; text still passes through the model provider) &mdash; say "use this on any device," not "use your phone"</li>
+      </ul>
+      <div class="meta-row"><span class="tag status-parked">working notes 2026-11-27, metrics mostly not built yet</span></div>
+      <div class="fit"><b>Supersedes:</b> the "shifted attribution in Y% of cases" readout line in an earlier HR outreach draft. <b>Fits:</b> the two-link ROI chain and public free pilot cards above. <b>Source:</b> <code>docs/pitch-strategy/36_SUCCESS_METRICS_AND_PILOT_READOUT.md</code>; linked from <code>ROADMAP.md</code> Phase 2.</div>
+    </div>
+
+    <div class="card">
       <h3>Competitive landscape</h3>
       <ul>
         <li>EAP platforms, whistleblower/reporting tools (NAVEX, Lighthouse), traditional mediation services, BetterUp-style AI coaching</li>
@@ -936,7 +962,7 @@
 
   <!-- ===================== 07 PITCH DECKS ===================== -->
   <details class="category" id="decks" open>
-    <summary><span class="chev">&#9656;</span><span class="step-num">07</span><h2>Pitch decks</h2><span class="cat-count">3</span></summary>
+    <summary><span class="chev">&#9656;</span><span class="step-num">07</span><h2>Pitch decks</h2><span class="cat-count">4</span></summary>
     <div class="cat-body">
     <p class="cat-note">Who the deck is for, and what it's not about.</p>
 
@@ -955,8 +981,22 @@
       <ul>
         <li>Open-source projects where a team can't reach consensus, but the conflict is intellectual, not personal</li>
         <li>Explicitly rejected as the deck's focus (2026-10-21): "the pitch deck should not be focused on the oss concept"</li>
+        <li>Not a reversal of that call, but a narrower, separate angle has since been scripted: a Splice-specific (group-consensus mode) recruiting pitch aimed at OSS maintainer teams stuck on a real GitHub issue with no shared manager to force a decision &mdash; came from real tester feedback, flagged as a strong fit but not yet used publicly, and deliberately kept scoped away from the confidential 1:1 peer-mediation pitch</li>
       </ul>
-      <div class="meta-row"><span class="tag status-rejected">rejected 2026-10-21</span></div>
+      <div class="meta-row"><span class="tag status-rejected">rejected as deck focus 2026-10-21; narrower Splice pitch drafted separately</span></div>
+      <div class="fit"><b>Source:</b> <code>pitch/pitch-scripts/oss-maintainers.md</code>.</div>
+    </div>
+
+    <div class="card">
+      <h3>The 6-minute founder story (charger, paternity leave, buyer resolution)</h3>
+      <ul>
+        <li>A spoken, ~820-word storytelling arc (not a pitch, no ask, no numbers) built for a local storytelling event with entrepreneurs/investors, kept in case it's reused for a different room, length, or format</li>
+        <li>Arc: open on a real, low-stakes anecdote (two sons arguing over a phone charger) &rarr; the realization that the charger wasn't the real fight &rarr; ground the thesis in a real higher-stakes memory (a manager going on paternity leave who told each of three direct reports separately he was looking for a replacement, turning collaborators into resentful rivals within a week) &rarr; what the product does in three words: private, understood, forgotten &rarr; the trust-moat reason nobody big has built this &rarr; a vision beat that names the HR/insurance buyer question as resolved, not open &rarr; a closing reveal turning the product back on the founder's own story</li>
+        <li>Decisions kept for reuse: cut a personal "I don't want to sell your data" line as non-moat founder-virtue signaling, in favor of the architectural version (zero-trace, nothing to sell); the heavier paternity-leave story works better as proof inside the thesis beat than as the opener; the buyer-resolution line stays one sentence, not a slide, so a storytelling talk doesn't tip into a pitch</li>
+        <li>A parallel, rougher draft of the same material exists as a working beat-order outline for a different venue (1 Million Cups), not yet a full script, with its own open notes (the "first UX job" story still needs filling in, no plain-English "here's what this is" moment before the ask)</li>
+      </ul>
+      <div class="meta-row"><span class="tag status-parked">built as a script; not yet delivered or submitted anywhere</span></div>
+      <div class="fit"><b>Fits:</b> the trust moat and "structural, not personal" cards in Problem framing, Post 1/3 of the social media narrative arc. <b>Source:</b> <code>IDEAS.md</code> "Story shape: the 6-minute founder story" (2026-11-13/14); <code>pitch/pitch-scripts/mend-story-6min-script.md</code>; <code>pitch/pitch-scripts/mend-1-million-cups-6min-outline.md</code>.</div>
     </div>
 
     <div class="card">
