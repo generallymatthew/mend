@@ -110,7 +110,11 @@ Sections 1-4 above, treat these as solid):
   (n=1,980 employees, demographically diverse, ±2.2 pts at 95% confidence):
   of people who experienced or witnessed inappropriate, illegal, or
   unethical behavior at work, only **58% reported it** in 2023 — down from
-  **64% in 2019**. The reporting rate is falling, not rising.
+  **64% in 2019**. **Superseded (updated 2026-12-15):** HR Acuity's May
+  2026 report (n=2,043 US employees) puts the 2025 reporting rate at
+  **78%**, a record high, per
+  [HR Dive](https://www.hrdive.com/news/reports-of-misconduct-have-spiked-and-cases-are-getting-more-complex-stu/820223/).
+  Don't claim that reporting is declining.
 - **Talk to Spot / Dr. Julia Shaw white paper**, *Witnessing Workplace
   Harassment and Discrimination* (survey of 1,000+ participants): among
   witnesses (not even the target, just people who saw it happen) —
@@ -138,11 +142,12 @@ Sections 1-4 above, treat these as solid):
 **The pattern across every source**: a large majority of people who
 experience or witness workplace conflict do *something* about it — they
 just do it sideways. They vent to a coworker, tell a friend or partner
-outside work, avoid the person, or quietly disengage. Only a minority ever
-escalates to the one channel (HR/management) that's designed to resolve
-it. That gap — high prevalence, high informal-backchannel rate, low
-formal-channel rate, and a formal-reporting rate that's *declining*
-(64%→58% in four years per HR Acuity) — is the structural opening: people
+outside work, avoid the person, or quietly disengage. For
+everyday conflict, only a minority (~29%, secondary-sourced above)
+escalates to a manager or HR. Misconduct is different: HR Acuity's latest
+figure is that 78% of people who experienced or witnessed it reported it.
+So the structural opening is everyday conflict that never becomes a formal
+report, with high prevalence and a high informal-backchannel rate: people
 are already doing the work of processing workplace conflict somewhere,
 just not anywhere built to help them do it well.
 
@@ -153,9 +158,10 @@ Backs the remote-specific slice of the pitch's cost-of-inaction case
 not-personal framing already used for the OSS maintainer angle in
 `IDEAS.md`. The Jehn 49-55%-vs-80% gap and the Fundamental Attribution
 Error framing are the two strongest reusable hooks here. Section 5's
-HR-Acuity/Talk-to-Spot numbers are the strongest *sourced* evidence in
+Talk-to-Spot numbers are the strongest *sourced* evidence in
 this doc for the "people backchannel instead of using the official
-channel" claim — pairs directly with `23_CHATBOT_SOCIAL_DYNAMICS_USAGE_EVIDENCE.md`,
+channel" claim (HR Acuity's 2025 reporting rate of 78% cuts against it
+for misconduct) — pairs directly with `23_CHATBOT_SOCIAL_DYNAMICS_USAGE_EVIDENCE.md`,
 which makes the same point about chatbots: people are already going
 somewhere (a friend, a coworker, now increasingly a chatbot) instead of
 the formal/purpose-built channel, with worse results than a tool designed

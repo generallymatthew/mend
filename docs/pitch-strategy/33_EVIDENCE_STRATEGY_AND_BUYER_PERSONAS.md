@@ -13,8 +13,11 @@ Existing 2026 enterprise security research, cited as directional support
 (**not yet source-verified against the primary reports** — confirm before
 using a specific figure in an external deck or one-pager):
 
-- Personal accounts dominate workplace AI use: cited ~47% of workplace AI
-  conversations run on personal accounts (LayerX/Netskope telemetry), and
+- Personal accounts are still common in workplace AI use, but falling: 47%
+  of people using generative AI at work do so through personal accounts,
+  down from 78% the year before, while use of company-approved accounts rose
+  from 25% to 62% ([Netskope 2026, via CIO Dive](https://www.ciodive.com/news/shadow-ai-security-risks-netskope/808880/),
+  checked 2026-12-15). Always give the drop with the 47%. Separately,
   ~88% of office workers admit sharing work information with public AI
   tools (PagerDuty).
 - Bans don't work: cited 41-46% of employees route around AI bans when they
