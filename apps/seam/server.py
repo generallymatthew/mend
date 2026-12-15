@@ -6,16 +6,17 @@ through a specific conflict case involving their direct report(s), driven by
 see ../thimble for the voice-memo + TTS pattern if voice gets added here
 later.
 
-Persistence is deliberately narrow, per seam/WORKFLOW.md: a case's
-role-anonymized state anchor (tension_summary / last_action / next_action)
-and its plan steps live in a local SQLite file (cases.db, git-ignored) and
-survive a restart. The actual back-and-forth conversation text does not --
-it lives only in this process's memory (`CONVERSATIONS`, keyed by case id),
-same "nothing persisted" principle the rest of this repo's apps follow for
-transcripts. Restarting the server loses the exact wording of a case's
-conversation so far, but not the case itself: the anchor and plan are
-re-seeded into a fresh conversation via a hidden context message the next
-time that case is opened.
+Nothing about a conversation outlives its session. The chat text lives only
+in this process's memory (`CONVERSATIONS`, keyed by case id). What Thimble
+derives from it (the case summary, plan steps, meeting strategy, written
+title/preview) is held in SQLite while the session is open, then deleted
+together with the chat text by forget_conversation(): when the session is
+ended, when the tab closes, or after 30 idle minutes. Only content-free event
+counts (session_events) are kept longer.
+
+On disk (SEAM_TEST_MODE off), a crash or restart mid-session leaves that
+session's rows in cases.db, because the idle sweep tracks ids in memory.
+Production runs with SEAM_TEST_MODE=true, where a restart clears everything.
 
 With SEAM_TEST_MODE=true, that case/plan storage moves off disk entirely:
 the "cases.db" above becomes a SQLite database that lives only in this
@@ -143,13 +144,12 @@ unsure -- genuinely can't tell yet from what they've said."""
 CONVERSATIONS: dict[str, list[dict]] = {}
 
 # Same "chat text never persists" treatment, for meeting-strategy sessions.
-# Only the final strategy_text (meeting_sessions table) survives a restart;
-# the back-and-forth that produced it does not.
+# The strategy_text itself (meeting_sessions table) lasts as long as the
+# session does; see forget_conversation.
 MEETING_CONVERSATIONS: dict[str, list[dict]] = {}
 
-# Same treatment again, for written (tone-check) sessions. Only a short
-# title/preview (written_sessions table) survives a restart; the drafts and
-# feedback that produced them do not. A session's row isn't written until
+# Same treatment again, for written (tone-check) sessions, whose short
+# title/preview (written_sessions table) goes when the session does. A session's row isn't written until
 # its first exchange completes -- see post_written_message -- so a draft
 # abandoned before any reply never shows up anywhere.
 WRITTEN_CONVERSATIONS: dict[str, list[dict]] = {}
@@ -177,25 +177,45 @@ def touch(id_: str) -> None:
 
 
 def forget_conversation(id_: str) -> None:
-    """Drop everything this prototype holds in memory for one id: the
-    conversation text, its name roster (if any), and its touch timestamp.
-    Used both by the idle sweep and by the explicit end-of-session beacon."""
+    """Delete everything held for one id: the conversation text, its name
+    roster (if any), and the rows derived from it (case summary, plan steps,
+    meeting strategy, written title/preview). Used both by the idle sweep and
+    by the explicit end-of-session beacon. session_events rows stay: they
+    are counts and never contain what anyone said."""
     CONVERSATIONS.pop(id_, None)
     MEETING_CONVERSATIONS.pop(id_, None)
     WRITTEN_CONVERSATIONS.pop(id_, None)
     ROSTERS.pop(id_, None)
+    with db() as conn:
+        conn.execute("DELETE FROM plan_steps WHERE case_id = ?", (id_,))
+        conn.execute("DELETE FROM case_sessions WHERE case_id = ?", (id_,))
+        conn.execute("DELETE FROM cases WHERE id = ?", (id_,))
+        conn.execute("DELETE FROM meeting_sessions WHERE id = ?", (id_,))
+        conn.execute("DELETE FROM written_sessions WHERE id = ?", (id_,))
+    # Last, so a failed delete is retried by the next sweep.
     _LAST_TOUCHED.pop(id_, None)
 
 
 def purge_idle_conversations() -> None:
-    """Lazy sweep, run on each incoming message: evict any id that's been
-    idle past IDLE_TTL_SECONDS. Covers the case where the browser never
+    """Evict any id that's been idle past IDLE_TTL_SECONDS. Runs on each
+    incoming message and once a minute (idle_sweep_loop), so the limit holds
+    even when nobody else is using the app. Covers the case where the browser never
     gets to send the end-of-session beacon (crash, dead wifi, abandoned
     tab)."""
     now = time.time()
     stale = [id_ for id_, last in _LAST_TOUCHED.items() if now - last > IDLE_TTL_SECONDS]
     for id_ in stale:
         forget_conversation(id_)
+
+
+async def idle_sweep_loop() -> None:
+    while True:
+        await asyncio.sleep(60)
+        try:
+            purge_idle_conversations()
+        except Exception:
+            print("[idle-sweep] failed, will retry:", flush=True)
+            traceback.print_exc()
 
 
 def merge_names(case_id: str, names: list[dict] | None) -> None:
@@ -240,6 +260,12 @@ def roster_for_case(case_id: str) -> dict:
 BACKUP_DIR = ROOT / "backups"
 BACKUP_INTERVAL_SECONDS = 6 * 60 * 60
 BACKUP_KEEP = 28  # ~1 week at the 6h interval
+# Never copied into a backup: these hold what people talked about, and a
+# backup would outlive the deletion the app promises.
+BACKUP_EXCLUDED_TABLES = (
+    "plan_steps", "case_sessions", "cases", "meeting_sessions",
+    "written_sessions",
+)
 
 
 def backup_db_once() -> Path | None:
@@ -256,6 +282,10 @@ def backup_db_once() -> Path | None:
         dest_conn = sqlite3.connect(dest)
         try:
             src_conn.backup(dest_conn)
+            for table in BACKUP_EXCLUDED_TABLES:
+                dest_conn.execute(f"DELETE FROM {table}")
+            dest_conn.commit()
+            dest_conn.execute("VACUUM")  # deleted rows stay readable in the file otherwise
         finally:
             dest_conn.close()
     finally:
@@ -294,6 +324,7 @@ def db() -> sqlite3.Connection:
         conn = sqlite3.connect(TEST_DB_URI, uri=True)
     else:
         conn = sqlite3.connect(DB_FILE)
+        conn.execute("PRAGMA secure_delete = ON")  # overwrite deleted rows on disk
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -595,6 +626,7 @@ async def warm_whisper_model():
     await run_in_threadpool(get_whisper)
     await run_backup_cycle()
     asyncio.create_task(backup_db_loop())
+    asyncio.create_task(idle_sweep_loop())
     # Loaded before serving, so a paying company's code works on the first
     # request after a deploy, not only after the first timed refresh.
     await run_in_threadpool(refresh_stripe_codes)
@@ -1122,6 +1154,7 @@ async def create_case(body: CaseCreate = CaseCreate(), request: Request = None):
         log_event(conn, case_id, body.kind, "session_start")
         case = get_case(conn, case_id)
     CONVERSATIONS[case_id] = []
+    touch(case_id)
     return case
 
 
@@ -1356,11 +1389,9 @@ async def post_message(case_id: str, body: Message):
 @app.post("/api/cases/{case_id}/end")
 async def end_conversation(case_id: str):
     """Fired by the browser as the tab closes (see the pagehide beacon in
-    static/index.html) so the conversation text is gone the moment the
-    manager is actually done, not just eventually on an idle timeout or a
-    server restart. Only clears this prototype's in-memory conversation
-    state -- the case's anchor/plan in cases.db are untouched, since those
-    are meant to survive (see module docstring)."""
+    static/index.html) so the conversation and its plan are gone the moment
+    the manager is actually done, not just eventually on an idle timeout or
+    a server restart."""
     forget_conversation(case_id)
     return JSONResponse({"ok": True})
 
@@ -1431,6 +1462,7 @@ async def add_plan_step(case_id: str, body: PlanStepCreate):
     with db() as conn:
         if get_case(conn, case_id) is None:
             return JSONResponse({"error": "no such case"}, status_code=404)
+        touch(case_id)
         insert_plan_step(conn, case_id, body.text, added_by="user")
         return get_plan_steps(conn, case_id)
 
@@ -1449,6 +1481,7 @@ async def update_plan_step(case_id: str, step_id: str, body: PlanStepUpdate):
         ).fetchone()
         if row is None:
             return JSONResponse({"error": "no such plan step"}, status_code=404)
+        touch(case_id)
         fields = {}
         if body.text is not None:
             fields["text"] = body.text
@@ -1597,6 +1630,7 @@ async def create_meeting_session(request: Request = None):
         log_event(conn, session_id, "meeting", "session_start")
         session = get_meeting_session(conn, session_id)
     MEETING_CONVERSATIONS[session_id] = []
+    touch(session_id)
     return session
 
 
@@ -1617,9 +1651,8 @@ async def get_meeting_session_detail(session_id: str):
 @app.post("/api/meeting-sessions/{session_id}/end")
 async def end_meeting_conversation(session_id: str):
     """Same tab-close contract as /api/cases/{case_id}/end, for meeting-
-    strategy threads: drops the in-memory conversation text immediately
-    instead of waiting on the idle-TTL sweep. The session's title/
-    goal_summary/strategy_text in meeting_sessions is untouched."""
+    strategy threads: deletes the conversation and its strategy immediately
+    instead of waiting on the idle-TTL sweep."""
     forget_conversation(session_id)
     return JSONResponse({"ok": True})
 
@@ -1733,6 +1766,7 @@ async def create_written_session(request: Request = None):
         log_event(conn, session_id, "written", "session_start")
         session = get_written_session(conn, session_id)
     WRITTEN_CONVERSATIONS[session_id] = []
+    touch(session_id)
     return session
 
 
@@ -1753,9 +1787,8 @@ async def get_written_session_detail(session_id: str):
 @app.post("/api/written-sessions/{session_id}/end")
 async def end_written_conversation(session_id: str):
     """Same tab-close contract as /api/cases/{case_id}/end, for written
-    (tone-check) threads: drops the in-memory drafts/feedback immediately
-    instead of waiting on the idle-TTL sweep. The session's title/preview
-    in written_sessions is untouched."""
+    (tone-check) threads: deletes the drafts, feedback and title/preview
+    immediately instead of waiting on the idle-TTL sweep."""
     forget_conversation(session_id)
     return JSONResponse({"ok": True})
 

@@ -609,6 +609,7 @@
   #waiting-room .wr-trust div { display: flex; align-items: flex-start; gap: 8px; }
   #waiting-room .wr-trust svg { flex-shrink: 0; margin-top: 3px; }
   #waiting-room .wr-trust b { color: var(--ink); }
+  #waiting-room .wr-trust a { color: var(--ink); }
   @media (max-height: 680px) {
     #waiting-room .wr-logo { height: 40px; }
     #waiting-room .wr-lede { margin-top: 14px; }
@@ -1544,7 +1545,7 @@
           <input id="add-step-input" placeholder="add a step">
           <button id="add-step-btn">+</button>
         </div>
-        <div class="side-panel-footnote">Only these few lines stay. The conversation that led here is never kept.</div>
+        <div class="side-panel-footnote">This plan is deleted with the conversation when you end the session or close the tab. Pause the session to copy it.</div>
       </div>
     </div>
 
@@ -1559,7 +1560,7 @@
           <div id="meeting-goal-text"></div>
         </div>
         <div id="strategy-points-wrap" style="flex:1; min-height:0; overflow:auto;"></div>
-        <div class="side-panel-footnote">The strategy stays, so you can reopen it before the meeting. The chat that built it doesn't.</div>
+        <div class="side-panel-footnote">This strategy is deleted with the conversation when you end the session or close the tab. Pause the session to copy it for your meeting.</div>
       </div>
     </div>
   </div>
@@ -1712,7 +1713,7 @@
       <div class="wr-trust">
         <div>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
-          <span><b>Private and anonymous.</b> The conversation isn't kept, and everyone besides you is referred to by role, not by name.</span>
+          <span><b>Private, with no sign-in.</b> Your conversation and plan are deleted when you end the session or close the tab. <a href="https://withthimble.com/privacy.html" target="_blank" rel="noopener">Privacy policy</a></span>
         </div>
       </div>
     </div>
@@ -2293,17 +2294,20 @@ let activeConvo = null; // {id, type} once a thread has resolved to a real sessi
 let pendingTurns = null; // array of not-yet-classified user turns, while activeConvo is null
 let pendingHistory = null; // array of {role, content} incl. general-mode replies, for /api/general-reply continuity -- superset of pendingTurns, reset together
 
-// Tells the server the conversation is over so it can drop the in-memory
-// chat text right away, instead of leaving it to the idle-timeout sweep.
+// Tells the server the conversations started in this tab are over so it can
+// delete the chat text and any plan right away, instead of leaving it to the idle-timeout sweep.
 // pagehide (not beforeunload) is what fires reliably on tab close, mobile
 // backgrounding, and navigating away; sendBeacon fires-and-forgets even as
 // the page is torn down. Applies to every conversation type (conflict,
 // coaching, meeting, written) -- this is an app-wide retention contract,
 // not a conflict-case special case.
 window.addEventListener("pagehide", () => {
-  if (activeConvo) {
-    navigator.sendBeacon(apiPath(END_PATH[activeConvo.type](activeConvo.id)));
-  }
+  for (const [id, type] of tabConvos) navigator.sendBeacon(apiPath(END_PATH[type](id)));
+});
+// Back/forward can restore this page as it was, after the beacon above has
+// already deleted its conversations. Start clean instead of showing them.
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted && tabConvos.size) location.reload();
 });
 
 function conversationPreview(c) {
@@ -2434,6 +2438,12 @@ async function openConvo(id, type) {
   renderConvoList();
 
   const res = await fetch(apiPath(GET_PATH[type](id)));
+  if (res.status === 404) { // deleted after 30 idle minutes
+    tabConvos.delete(id);
+    endSession("This session ended after 30 minutes without activity.");
+    loadConversations();
+    return;
+  }
   const data = await res.json();
   const obj = CASE_LIKE_TYPES.includes(type) ? data.case : data.session;
   if (obj.roster) roster = obj.roster;
@@ -2737,6 +2747,7 @@ async function sendRealMessage(type, id, text) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ content: text }),
   });
+  if (res.status === 404) return null; // deleted after 30 idle minutes
   return await res.json();
 }
 
@@ -2779,6 +2790,11 @@ async function sendMessage() {
     if (activeConvo) {
       const pending = appendBubble(messagesEl, "assistant", "...", true);
       const body = await sendRealMessage(activeConvo.type, activeConvo.id, text);
+      if (!body) {
+        composer.value = text; // so they don't have to retype it
+        endSession("This session ended after 30 minutes without activity.");
+        return;
+      }
       await replyBeat();
       pending.closest(".msg-row").remove();
       await revealReply(messagesEl, body.reply);

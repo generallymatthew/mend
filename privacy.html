@@ -135,8 +135,8 @@
 <h2>2. Your conversations</h2>
 <p>When you talk with Thimble by typing or by voice, here is what happens to what you say:</p>
 <ul>
-  <li><strong>Held in memory only.</strong> Your conversation is kept in our server's working memory so Thimble can follow along. We do not write it to a database, a file, or a backup.</li>
-  <li><strong>Deleted when you're done.</strong> Closing the tab tells our server to delete it straight away. If that signal never arrives (for example, your browser crashes), it is deleted automatically after 30 minutes of inactivity. A server restart also erases it.</li>
+  <li><strong>Held in memory only.</strong> Your conversation is kept in our server's working memory so Thimble can follow along. We do not write it to a file or a backup. The same goes for any plan, summary, or meeting strategy Thimble makes from it.</li>
+  <li><strong>Deleted when you're done.</strong> Ending the session or closing the tab tells our server to delete it straight away. If that signal never arrives (for example, your browser crashes), it is deleted automatically after 30 minutes of inactivity. A server restart also erases it.</li>
   <li><strong>Sent to an AI model to write each reply.</strong> We send the conversation so far to Anthropic, which runs the Claude model that writes Thimble's replies. Anthropic does not use this data to train its models.</li>
   <li><strong>Voice.</strong> If you use voice, your audio is streamed to Deepgram to turn it into text, and Thimble's replies are turned into speech by Deepgram or OpenAI. We do not record or store the audio.</li>
   <li><strong>Video.</strong> If a video version of Thimble is turned on, the conversation also passes through Tavus, which generates the video.</li>

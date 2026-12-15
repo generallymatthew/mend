@@ -84,6 +84,10 @@ vent into a scripted upward update:
 
 ## Case-state persistence without breaking anonymity
 
+> **Superseded 2026-12-15.** Case summaries and plans are no longer kept between
+> sessions. They are deleted with the conversation (see `README.md`). The design
+> below is kept as a record of the original idea.
+
 Unlike the peer-to-peer flow, where ephemerality is essential because both
 parties to the conflict are in the room and any persistent log becomes a
 weapon for HR dossiers or blame litigation, the manager flow has no
