@@ -68,6 +68,7 @@ GENERAL_SYSTEM_PROMPT_FILE = ROOT.parent / "facilitator-general-system-prompt.md
 COACHING_SYSTEM_PROMPT_FILE = ROOT.parent / "facilitator-manager-coaching-system-prompt.md"
 TONE_CHECK_SYSTEM_PROMPT_FILE = ROOT.parent / "facilitator-tone-check-system-prompt.md"
 MEETING_STRATEGY_SYSTEM_PROMPT_FILE = ROOT.parent / "facilitator-meeting-strategy-system-prompt.md"
+FIRST_REPLY_SYSTEM_PROMPT_FILE = ROOT.parent / "facilitator-first-reply-system-prompt.md"
 DB_FILE = ROOT / "cases.db"
 TEST_MODE = os.environ.get("SEAM_TEST_MODE", "").lower() in ("1", "true", "yes")
 # Shared-cache in-memory DB: every sqlite3.connect() to this name within the
@@ -121,6 +122,28 @@ GENERAL_SYSTEM_PROMPT = load_system_prompt(GENERAL_SYSTEM_PROMPT_FILE)
 COACHING_SYSTEM_PROMPT = load_system_prompt(COACHING_SYSTEM_PROMPT_FILE)
 TONE_CHECK_SYSTEM_PROMPT = load_system_prompt(TONE_CHECK_SYSTEM_PROMPT_FILE)
 MEETING_STRATEGY_SYSTEM_PROMPT = load_system_prompt(MEETING_STRATEGY_SYSTEM_PROMPT_FILE)
+FIRST_REPLY_SYSTEM_PROMPT = load_system_prompt(FIRST_REPLY_SYSTEM_PROMPT_FILE)
+
+# The tone-check track can only answer inside its JSON block, so it needs
+# telling where the read goes.
+WRITTEN_FIRST_REPLY_NOTE = """
+
+In this track, your whole answer is still the single <tone_check> block, except for the serious situations described above. The read and the question go in `feedback`, and the message they can send goes in `rewrite`. Skip the question if the rewrite works without the answer. If they pasted a message they received, read the person who sent it. If they pasted their own draft, read the person who will receive it, and still say how the draft comes across. `rewrite` must be ready to send: no blanks or placeholders like [Name], and nothing about what happened that the manager didn't tell you. If they only said "it wasn't decided," the rewrite can say "I don't think this was decided"; it can't say they checked the thread, raised it as a question, or discussed options."""
+
+
+MEETING_FIRST_REPLY_NOTE = """
+
+In this track, if they've named who will be in the meeting and that those people want different things, that is enough: give the read of what the sides are protecting now, then ask your one question. Only ask first if you don't know who is involved or what the meeting is about."""
+
+
+def with_first_reply(system_prompt: str, conversation: list[dict], extra: str = "") -> str:
+    """Adds the first-reply instructions while the manager is on their first
+    or second message. Two, not one, because a first message can be too thin
+    to say anything useful about (see the prompt file)."""
+    user_turns = sum(1 for m in conversation if m["role"] == "user" and not m.get("hidden"))
+    if user_turns > 2:
+        return system_prompt
+    return f"{system_prompt}\n\n{FIRST_REPLY_SYSTEM_PROMPT}{extra}"
 
 # Which system prompt a "cases" row's conversation uses, keyed by its kind
 # column -- "conflict" rows (adjacent dispute, case-plan prompt, can offer a
@@ -1084,7 +1107,7 @@ async def general_reply(body: GeneralReplyRequest):
         response = client.messages.create(
             model=MODEL,
             max_tokens=1024,
-            system=GENERAL_SYSTEM_PROMPT,
+            system=with_first_reply(GENERAL_SYSTEM_PROMPT, body.turns),
             messages=[{"role": t["role"], "content": t["content"]} for t in body.turns],
         )
     except Exception:
@@ -1288,7 +1311,7 @@ def facilitator_reply(case_id: str, conn: sqlite3.Connection, kind: str = "confl
         response = client.messages.create(
             model=MODEL,
             max_tokens=4096,
-            system=CASE_SYSTEM_PROMPTS.get(kind, SYSTEM_PROMPT),
+            system=with_first_reply(CASE_SYSTEM_PROMPTS.get(kind, SYSTEM_PROMPT), conversation),
             messages=visible_history,
         )
     except Exception as e:
@@ -1669,7 +1692,7 @@ def meeting_strategy_reply(session_id: str, conn: sqlite3.Connection) -> dict:
         response = client.messages.create(
             model=MODEL,
             max_tokens=4096,
-            system=MEETING_STRATEGY_SYSTEM_PROMPT,
+            system=with_first_reply(MEETING_STRATEGY_SYSTEM_PROMPT, conversation, MEETING_FIRST_REPLY_NOTE),
             messages=visible_history,
         )
     except Exception as e:
@@ -1808,7 +1831,7 @@ def written_facilitator_reply(session_id: str, conn: sqlite3.Connection) -> dict
         response = client.messages.create(
             model=MODEL,
             max_tokens=2048,
-            system=TONE_CHECK_SYSTEM_PROMPT,
+            system=with_first_reply(TONE_CHECK_SYSTEM_PROMPT, conversation, WRITTEN_FIRST_REPLY_NOTE),
             messages=visible_history,
         )
     except Exception as e:
@@ -1819,6 +1842,13 @@ def written_facilitator_reply(session_id: str, conn: sqlite3.Connection) -> dict
         conversation.pop()
         return {"reply": "(server error: empty response from Claude, try again)", "feedback": None}
     result = strip_tone_check(raw)
+    if result is None and "<tone_check>" not in raw:
+        # Answered in plain words instead of reviewing a message: what the
+        # prompt asks for when someone describes harassment, retaliation or
+        # a threat. Show it rather than a parse error.
+        reply = raw.strip()
+        conversation.append({"role": "assistant", "content": raw, "visible": reply, "hidden": False})
+        return {"reply": reply, "feedback": None}
     if result is None or "feedback" not in result or "rewrite" not in result:
         conversation.pop()
         return {"reply": "(couldn't parse a tone-check response, try again)", "feedback": None}
