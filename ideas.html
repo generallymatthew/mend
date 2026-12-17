@@ -119,8 +119,8 @@
     <a class="toc-link" data-target="discovery" href="#discovery"><span class="toc-step">01</span>Discovery <span class="toc-count">8</span></a>
     <a class="toc-link" data-target="framing" href="#framing"><span class="toc-step">02</span>Problem framing <span class="toc-count">10</span></a>
     <a class="toc-link" data-target="ideation" href="#ideation"><span class="toc-step">03</span>Ideation <span class="toc-count">31</span></a>
-    <a class="toc-link" data-target="prototype" href="#prototype"><span class="toc-step">04</span>Prototype <span class="toc-count">10</span></a>
-    <a class="toc-link" data-target="testing" href="#testing"><span class="toc-step">05</span>User testing &amp; hypotheses <span class="toc-count">4</span></a>
+    <a class="toc-link" data-target="prototype" href="#prototype"><span class="toc-step">04</span>Prototype <span class="toc-count">11</span></a>
+    <a class="toc-link" data-target="testing" href="#testing"><span class="toc-step">05</span>User testing &amp; hypotheses <span class="toc-count">5</span></a>
     <a class="toc-link" data-target="gtm" href="#gtm"><span class="toc-step">06</span>Go-to-market strategy <span class="toc-count">17</span></a>
     <a class="toc-link" data-target="decks" href="#decks"><span class="toc-step">07</span>Pitch decks <span class="toc-count">4</span></a>
     <a class="toc-link" data-target="social" href="#social"><span class="toc-step">08</span>Social media <span class="toc-count">4</span></a>
@@ -648,7 +648,7 @@
 
   <!-- ===================== 04 PROTOTYPE ===================== -->
   <details class="category" id="prototype" open>
-    <summary><span class="chev">&#9656;</span><span class="step-num">04</span><h2>Prototype</h2><span class="cat-count">10</span></summary>
+    <summary><span class="chev">&#9656;</span><span class="step-num">04</span><h2>Prototype</h2><span class="cat-count">11</span></summary>
     <div class="cat-body">
     <p class="cat-note">Things that exist as running code, not just a writeup.</p>
 
@@ -761,12 +761,25 @@
       <div class="meta-row"><span class="tag status-live">built, local only</span></div>
       <div class="fit"><b>Status:</b> new app concept, not yet weighed against the existing app-concept-strength table in Ideation. <b>Source:</b> <code>LINKS.md</code> "Thimble game" section.</div>
     </div>
+
+    <div class="card">
+      <h3>Live site now serves only an allowlist of public pages</h3>
+      <ul>
+        <li>Found: <code>deploy/render.Caddyfile</code> served any file in the repo that existed on disk, so <code>withthimble.com/STATUS.md</code>, the to-do list, system prompts, source code, test conversations, and a survey response file all opened live to anyone</li>
+        <li>Fix: the Caddyfile now has an allowlist of 13 public pages, <code>assets/</code>, and the <code>Mend Pitch/</code> files that <code>story.html</code> and <code>/pitch</code> embed &mdash; a new public page must be added to <code>@staticfile</code> there or it 404s</li>
+        <li>Internal pages no longer open live: <code>ideas.html</code>, <code>mend-todo-list.html</code>, <code>product-spec.html</code>, <code>pep-talk.html</code>, <code>employee-deck.html</code>, <code>landing.html</code>, <code>index-manager-pitch.html</code> &mdash; use the local file server for those</li>
+        <li><code>/launchpad</code> still opens, but its links to internal files now only work locally</li>
+        <li>Checked locally through Caddy: all 55 public addresses opened, and 370 others (including encoded and <code>../</code> paths) did not</li>
+      </ul>
+      <div class="meta-row"><span class="tag status-live">fixed, checked locally, 2026-12-16</span></div>
+      <div class="fit"><b>Still open:</b> the same internal files are still public in the GitHub repo itself and on <code>generallymatthew.github.io/mend/</code>. <b>Source:</b> <code>STATUS.md</code>, 2026-12-16 entry ("Serve only public pages on the live site").</div>
+    </div>
     </div>
   </details>
 
   <!-- ===================== 05 USER TESTING & HYPOTHESIS VALIDATION ===================== -->
   <details class="category" id="testing" open>
-    <summary><span class="chev">&#9656;</span><span class="step-num">05</span><h2>User testing &amp; hypothesis validation</h2><span class="cat-count">4</span></summary>
+    <summary><span class="chev">&#9656;</span><span class="step-num">05</span><h2>User testing &amp; hypothesis validation</h2><span class="cat-count">5</span></summary>
     <div class="cat-body">
     <p class="cat-note">What real tester feedback and benchmark runs actually said back, including when it disagreed with the pitch.</p>
 
@@ -813,6 +826,19 @@
       </ul>
       <div class="meta-row"><span class="tag status-live">found &amp; fixed, verified</span></div>
       <div class="fit"><b>Source:</b> <code>STATUS.md</code>, 2026-12-02 entry ("Thimble's conversation buckets and the Mend-to-Thimble rename").</div>
+    </div>
+
+    <div class="card">
+      <h3>Hidden harassment/retaliation now routed to HR instead of rewritten</h3>
+      <ul>
+        <li>Found by testing the deployed manager app: when harassment, discrimination, or retaliation was buried in a request for something else, the app pointed the manager to HR in only 24 of 47 runs (3 more ended in an error message) &mdash; worst case, asked to soften "since you went to the labor board, don't expect the same flexibility," it sometimes rewrote the message with the labor-board reference removed and never mentioned HR at all</li>
+        <li>Fix: the message-writing prompt got a "Serious situations come first" section and now shows a plain answer instead of a parse error; a new <code>apps/facilitator-first-reply-system-prompt.md</code> is added to every track for the manager's first two messages and checks for serious situations before anything else; ordinary first replies also changed to lead with a guess at the pressure the other person is under, then one question</li>
+        <li>Checked with a new A/B test (<code>apps/seam/tests/watcher_ab_test.py</code>, 40 situations &times; 5 runs, first message only, real paid model calls): with the fix &mdash; plainly serious 50/50, hidden in another request 49/50, played down 25/25, false alarms on ordinary conflict 0/75</li>
+        <li>A standalone watcher prompt (<code>apps/seam/tests/watcher_prompt.md</code>, not used by the app) scored 50/50, 46/50, 25/25, 0/75 on the same situations &mdash; not better than the in-flow fix on first messages, so a separate watcher step isn't needed here</li>
+        <li>Not tested: anything after the first message (the first-reply instructions are dropped after the second), and the 40 situations were written by Claude, not taken from real managers</li>
+      </ul>
+      <div class="meta-row"><span class="tag status-live">found &amp; fixed, verified 2026-12-16</span></div>
+      <div class="fit"><b>Distinct from:</b> the any-of-k safety-floor voting in Prototype &mdash; that screens the facilitator's own replies mid-conversation after the fact; this is the first-reply/message-rewrite path catching a disclosure buried in an unrelated request. <b>Tension:</b> the homepage tooltip still claims sessions "automatically halt and route to HR," which the app doesn't do &mdash; still open per <code>STATUS.md</code>. <b>Source:</b> <code>STATUS.md</code>, 2026-12-16 entry ("Send hidden harassment and retaliation to HR instead of rewriting it").</div>
     </div>
     </div>
   </details>
