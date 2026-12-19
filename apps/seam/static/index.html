@@ -958,6 +958,30 @@
   .intro-msg .avatar { width: 40px; height: 40px; }
   .intro-msg .bubble { text-align: left; }
 
+  /* "How Thimble works": an expand/collapse inside Thimble's opening
+     bubble (addHowItWorks). Bold, no underline, per the user's pick
+     2026-12-19 (mockup: "Thimble opener" canvas, Option A). The bubble is
+     white-space: pre-wrap for chat text, so this block resets it. */
+  .how-it-works { white-space: normal; }
+  .how-toggle {
+    font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink);
+    background: none; border: none; padding: 0; margin-top: 6px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .how-toggle:hover { color: var(--muted); }
+  .how-toggle svg { transition: transform .2s ease; }
+  .how-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .how-panel {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid #F3C9D3;
+    display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.5;
+  }
+  .how-panel[hidden] { display: none; }
+  .how-panel p { margin: 0; }
+  .how-panel strong { font-weight: 700; }
+  .how-panel .how-label { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: var(--muted); }
+  .how-toggle[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) { .how-toggle svg { transition: none; } }
+
   .send-btn {
     width: 36px; height: 36px; border-radius: 999px; background: var(--accent-pink);
     border: none; display: flex; align-items: center; justify-content: center; cursor: pointer;
@@ -2558,7 +2582,7 @@ function applyCaseStatus(caseObj) {
 function newConversation() {
   activeConvo = null;
   pendingTurns = null;
-  pendingHistory = [{ role: "assistant", content: "Tell me what's going on." }];
+  pendingHistory = [{ role: "assistant", content: INTRO_TEXT }];
   roster = {};
   document.getElementById("thread-header").style.display = "none";
   document.getElementById("intro").style.display = "none";
@@ -2571,7 +2595,7 @@ function newConversation() {
   setStageState("thinking");
   setTimeout(() => {
     if (!firstBubble.isConnected) { setStageState("idle"); return; }
-    revealInto(firstBubble, "Tell me what's going on.", { spoken: true });
+    revealInto(firstBubble, INTRO_TEXT, { spoken: true }).then(addHowItWorks);
   }, INTRO_DELAY_MS);
   setPanelApplicable(document.getElementById("plan-panel"), document.getElementById("plan-strip"), false);
   setPanelApplicable(document.getElementById("meeting-plan-panel"), document.getElementById("meeting-strip"), false);
@@ -2919,7 +2943,7 @@ async function sendMessage() {
   // still typing out, the on-screen text is only part of it.
   if (introEl.offsetParent !== null && !messagesEl.children.length &&
       introBubble && !introBubble.classList.contains("pending")) {
-    appendBubble(messagesEl, "assistant", INTRO_TEXT);
+    addHowItWorks(appendBubble(messagesEl, "assistant", INTRO_TEXT));
   }
   introEl.style.display = "none";
   messagesEl.style.display = "flex";
@@ -3069,7 +3093,38 @@ wirePushToTalk(document.getElementById("mic-btn"), composerEl, document.getEleme
 // beat starts when the waiting room's "Start a session" is pressed, not on
 // page load, so it actually plays instead of finishing behind the overlay.
 const INTRO_DELAY_MS = 1600;
-const INTRO_TEXT = "So, what's going on? Tell me about a conflict on your team, a message you need help wording, or a hard conversation you're prepping for.";
+const INTRO_TEXT = "Tell me what's going on.";
+
+// "How Thimble works": appended under the opening line once it has been
+// revealed, collapsed by default. It's page copy, not something Thimble
+// said, so it's never spoken and never sent to the model: pendingHistory
+// only ever holds INTRO_TEXT. Keep the claims here true to what the app
+// does (see the zero-trace notes in STATUS.md): don't say "saves nothing".
+const HOW_IT_WORKS_HTML =
+  '<p class="how-label">HOW THIMBLE WORKS</p>' +
+  '<p><strong>What it runs on.</strong> Claude, an AI model made by Anthropic, with instructions we wrote and test for hard conversations at work.</p>' +
+  '<p><strong>What it\'s told to look for.</strong> The pressure behind the other person\'s reaction: their workload, their targets, what they stand to lose. Friction usually comes from how work is set up, so Thimble starts there and not with anyone\'s personality.</p>' +
+  '<p><strong>Where it stops.</strong> If something sounds like harassment, discrimination or retaliation, Thimble tells you to bring in HR first. It won\'t help you write a message that softens it or leaves it out.</p>' +
+  '<p><strong>What happens to what you say.</strong> Everyone besides you is referred to by role, not name. The conversation is deleted when you close the tab, or after 30 minutes without activity.</p>';
+const CHEVRON_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+let howItWorksSeq = 0;
+
+function addHowItWorks(bubble) {
+  if (!bubble || !bubble.isConnected || bubble.querySelector(".how-it-works")) return;
+  const panelId = "how-panel-" + (++howItWorksSeq);
+  const wrap = document.createElement("div");
+  wrap.className = "how-it-works";
+  wrap.innerHTML =
+    '<button type="button" class="how-toggle how-open" aria-expanded="false" aria-controls="' + panelId + '">How Thimble works' + CHEVRON_SVG + '</button>' +
+    '<div class="how-panel" id="' + panelId + '" hidden>' + HOW_IT_WORKS_HTML +
+    '<button type="button" class="how-toggle how-close" aria-expanded="true" aria-controls="' + panelId + '">Show less' + CHEVRON_SVG + '</button></div>';
+  const openBtn = wrap.querySelector(".how-open");
+  const closeBtn = wrap.querySelector(".how-close");
+  const panel = wrap.querySelector(".how-panel");
+  openBtn.onclick = () => { panel.hidden = false; openBtn.hidden = true; closeBtn.focus(); };
+  closeBtn.onclick = () => { panel.hidden = true; openBtn.hidden = false; openBtn.focus(); };
+  bubble.appendChild(wrap);
+}
 // Thinking while the typing dots show, then the same talking beat a real
 // reply gets -- same states the thimble-resolve app's avatar runs through.
 function startIntroMessage() {
@@ -3077,7 +3132,7 @@ function startIntroMessage() {
   setTimeout(() => {
     const introBubble = document.getElementById("intro-msg-bubble");
     if (!introBubble) { setStageState("idle"); return; }
-    revealInto(introBubble, INTRO_TEXT, { spoken: true });
+    revealInto(introBubble, INTRO_TEXT, { spoken: true }).then(addHowItWorks);
   }, INTRO_DELAY_MS);
 }
 
