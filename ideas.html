@@ -116,12 +116,12 @@
       <button class="toc-btn" id="expand-all">Expand all</button>
       <button class="toc-btn" id="collapse-all">Collapse all</button>
     </div>
-    <a class="toc-link" data-target="discovery" href="#discovery"><span class="toc-step">01</span>Discovery <span class="toc-count">8</span></a>
+    <a class="toc-link" data-target="discovery" href="#discovery"><span class="toc-step">01</span>Discovery <span class="toc-count">10</span></a>
     <a class="toc-link" data-target="framing" href="#framing"><span class="toc-step">02</span>Problem framing <span class="toc-count">10</span></a>
-    <a class="toc-link" data-target="ideation" href="#ideation"><span class="toc-step">03</span>Ideation <span class="toc-count">31</span></a>
-    <a class="toc-link" data-target="prototype" href="#prototype"><span class="toc-step">04</span>Prototype <span class="toc-count">11</span></a>
-    <a class="toc-link" data-target="testing" href="#testing"><span class="toc-step">05</span>User testing &amp; hypotheses <span class="toc-count">5</span></a>
-    <a class="toc-link" data-target="gtm" href="#gtm"><span class="toc-step">06</span>Go-to-market strategy <span class="toc-count">17</span></a>
+    <a class="toc-link" data-target="ideation" href="#ideation"><span class="toc-step">03</span>Ideation <span class="toc-count">39</span></a>
+    <a class="toc-link" data-target="prototype" href="#prototype"><span class="toc-step">04</span>Prototype <span class="toc-count">12</span></a>
+    <a class="toc-link" data-target="testing" href="#testing"><span class="toc-step">05</span>User testing &amp; hypotheses <span class="toc-count">6</span></a>
+    <a class="toc-link" data-target="gtm" href="#gtm"><span class="toc-step">06</span>Go-to-market strategy <span class="toc-count">19</span></a>
     <a class="toc-link" data-target="decks" href="#decks"><span class="toc-step">07</span>Pitch decks <span class="toc-count">4</span></a>
     <a class="toc-link" data-target="social" href="#social"><span class="toc-step">08</span>Social media <span class="toc-count">4</span></a>
     <a class="toc-link" data-target="brand" href="#brand"><span class="toc-step">09</span>Brand identity <span class="toc-count">5</span></a>
@@ -132,7 +132,7 @@
 
   <!-- ===================== 01 DISCOVERY ===================== -->
   <details class="category" id="discovery" open>
-    <summary><span class="chev">&#9656;</span><span class="step-num">01</span><h2>Discovery</h2><span class="cat-count">8</span></summary>
+    <summary><span class="chev">&#9656;</span><span class="step-num">01</span><h2>Discovery</h2><span class="cat-count">10</span></summary>
     <div class="cat-body">
     <p class="cat-note">Research gathered before (or to support) any product decision &mdash; the raw evidence base, including the academic conflict theory that backs the pitch. Consolidated here from material that was previously scattered across Ideation and Problem framing.</p>
 
@@ -226,6 +226,24 @@
       </ul>
       <div class="fit"><b>Fits:</b> the research backing for the "Four Undeniable Truths" pitch opener and password-manager analogy, see Problem framing. <b>Status:</b> most figures are vendor surveys &mdash; treat as directional, not peer-reviewed; the Heppner citation is a law firm summary, not the opinion itself. <b>Source:</b> <code>docs/pitch-strategy/37_FOUR_FACTS_EVIDENCE.md</code>.</div>
     </div>
+
+    <div class="card">
+      <h3>"Artificial harmony" research &mdash; why conflict-avoidance is the failure mode, not conflict itself</h3>
+      <ul>
+        <li>Lencioni's "artificial harmony" (<i>The Five Dysfunctions of a Team</i>) &mdash; teams that avoid productive conflict settle for false consensus that never gets stress-tested</li>
+        <li>Edmondson's psychological-safety research &mdash; safety is what makes dissent possible, not what removes the need for it</li>
+        <li>Gino's research on constructive disagreement &mdash; teams that surface disagreement well outperform teams that suppress it</li>
+      </ul>
+      <div class="fit"><b>Fits:</b> backs the Self-healing squads card above against "no friction, no dissent" framing &mdash; a different research base than Tuckman/Jehn/IKEA, same conclusion. <b>Source:</b> <code>docs/pitch-strategy/18_CONFLICT_STORY_NARRATIVE.md</code>.</div>
+    </div>
+
+    <div class="card">
+      <h3>The Zeigarnik effect &mdash; why a concrete plan, not just venting, stops rumination</h3>
+      <ul>
+        <li>Open loops occupy working memory; a specific, committed plan (not necessarily execution of it) is what closes the loop and frees attention &mdash; a plan you intend to act on quiets the same unfinished-task tension that just venting doesn't (Baumeister &amp; Masicampo)</li>
+      </ul>
+      <div class="fit"><b>Fits:</b> cognitive-psych grounding for why Thimble pushes toward a concrete script/plan rather than stopping at validation &mdash; backs the "do you want to feel good or do you want to solve this" argument in User testing. <b>Source:</b> <code>docs/pitch-strategy/30_FOUNDER_MANIFESTO_AND_CORE_PHILOSOPHY.md</code>.</div>
+    </div>
     </div>
   </details>
 
@@ -314,12 +332,17 @@
     </div>
 
     <div class="card">
-      <h3>Seam's two unexamined legal gaps</h3>
+      <h3>Seam's open legal and framing gaps <span class="flag">&mdash; updated</span></h3>
       <ul>
         <li>A manager's own usage/billing metadata inside Seam could itself place Thimble inside that manager's litigation exposure if a dispute later goes legal</li>
         <li>The safety-floor screen only checks employee-reported behavior &mdash; nothing currently catches a manager's own stated retaliatory plan, typed into Seam by the manager</li>
+        <li>The skip-level adoption cascade (a director pushes it to managers, who push it to reports) may just reproduce the same embarrassment gap one level up the chain, not remove it</li>
+        <li>A "managing up" / exec-update-translator use case cuts against the very buyer (the director above the manager) the cascade is pitched to sell through</li>
+        <li>Possible self-help-readership effect: adoption may skew toward managers who already seek this kind of help, not the ones who most need it</li>
+        <li>The "rehearsal" tagline's gender framing is an open, untested question &mdash; not yet checked against real users</li>
       </ul>
       <div class="meta-row"><span class="tag status-parked">open, needs a legal pass before Seam ships further</span></div>
+      <div class="fit"><b>Source:</b> <code>docs/pitch-strategy/29_SEAM_OPEN_GAPS_AND_FRAMING_NOTES.md</code> (2026-10-25).</div>
     </div>
 
     <div class="card">
@@ -340,7 +363,7 @@
 
   <!-- ===================== 03 IDEATION ===================== -->
   <details class="category" id="ideation" open>
-    <summary><span class="chev">&#9656;</span><span class="step-num">03</span><h2>Ideation</h2><span class="cat-count">31</span></summary>
+    <summary><span class="chev">&#9656;</span><span class="step-num">03</span><h2>Ideation</h2><span class="cat-count">39</span></summary>
     <div class="cat-body">
     <p class="cat-note">Feature, copy, facilitator-behavior, and new-product concepts &mdash; raw material, not commitments.</p>
 
@@ -401,6 +424,7 @@
         <li>Publish Thimble's real <code>facilitator-*-system-prompt.md</code> files publicly for trust</li>
         <li>Backed by a SHA-256 manifest checked into the repo</li>
         <li>Plus a future read-only <code>/api/v1/attestation</code> endpoint that hashes the files the running server actually loaded, so a buyer or employee can verify the deployed app matches the published prompt</li>
+        <li>Separate argument for the same move: publishing the prompt is itself "motive-proof" evidence Thimble isn't secretly steering outcomes for the employer &mdash; distinct from the attestation mechanism, which proves the deployed code matches what's published, not that the prompt itself is neutral</li>
       </ul>
       <div class="fit"><b>Status:</b> blocked on deciding which repo mirrors the prompt publicly, itself blocked on the hosting/remote situation.</div>
     </div>
@@ -437,13 +461,14 @@
     </div>
 
     <div class="card">
-      <h3>Swatch &mdash; preflight collaboration for designers who don't know each other</h3>
+      <h3>Swatch &mdash; preflight collaboration for designers who don't know each other <span class="flag">&mdash; updated</span></h3>
       <ul>
         <li>Not conflict resolution, preflight &mdash; two or more designers paired on a shared problem</li>
         <li>A 6-step loop: warm-up &rarr; heads-down solo work &rarr; Thimble-facilitated presenting (ordered question queue) &rarr; Thimble keeps the presenter talking if the queue runs dry &rarr; consensus &rarr; repeat</li>
-        <li>Runs as a companion panel over a real Zoom call, not its own video UI</li>
+        <li>Resolved 2026-11-18: this preflight loop and the design-crit review flow (see Prototype) are the same app/engine, not two things &mdash; headcount is the real difference, not the mechanism</li>
+        <li>Superseded: the companion-panel-over-Zoom platform plan &mdash; Thimble now owns the live session's audio itself instead, per the 2026-11-11 real-time-audio decision (see the Suture/Loom convergence card in this section)</li>
       </ul>
-      <div class="fit"><b>Status:</b> workflow spec and UI mockups exist only in a private design artifact &mdash; no code written yet.</div>
+      <div class="fit"><b>Status:</b> this six-step preflight loop is still unbuilt &mdash; spec and UI mockups only exist in a private design artifact. The design-crit review variant of the same app <i>is</i> now built &mdash; see Prototype.</div>
     </div>
 
     <div class="card">
@@ -643,12 +668,95 @@
       </ul>
       <div class="fit"><b>Fits:</b> the Basting Stitch rehearsal flow.</div>
     </div>
+
+    <div class="card">
+      <h3>Working relationship compact &mdash; human-first coworker norms</h3>
+      <ul>
+        <li>A set of coworker "operating norms," research-backed (Jehn's task/process/relationship conflict split, Deci &amp; Ryan's self-determination theory on peer-authored vs. imposed rules, Fundamental Attribution Error in async text), explicitly reframed away from a standard corporate "efficient worker bees" version</li>
+        <li>The correction that matters more than the content: the same three pillars (structural empathy, operational boundaries, de-stigmatized redress) only count as on-brand if framed as protective equipment for the person &mdash; the right to feel what you feel, to log off without eggshell-walking, to flag friction without it becoming an HR event &mdash; not productivity infrastructure that happens to also feel nice</li>
+        <li>Includes a ready peer-to-peer kickoff script ("Default to Grace" / "Protect Our Sanity" / "Pebble in the Shoe") written in first-person, human voice &mdash; closer to how Thimble itself might talk than an HR document would</li>
+      </ul>
+      <div class="fit"><b>Fits:</b> could become onboarding/kickoff copy surfaced inside Thimble or Seam, or inform the "Why I Exist"/"Whose Side I'm On" homepage copy.</div>
+      <div class="meta-row"><span class="tag status-parked">discussion/framing only, no copy drafted</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Thimble for proactive collaboration, not just conflict</h3>
+      <ul>
+        <li>Framing: collaboration, negotiation, and conflict are the same underlying dynamic (interdependent parties, colliding constraints), differentiated mainly by nervous-system state &mdash; regulated people treat colliding constraints as a shared puzzle, dysregulated people treat them as personal threat</li>
+        <li>Implication: the same private-intake &rarr; surface-constraints &rarr; joint-framing &rarr; co-authored-deliverable arc Thimble runs reactively after conflict could run just as well <i>proactively</i>, at a project/sprint kickoff, producing a team working agreement instead of a conflict resolution &mdash; easier before anyone's nervous system is already flooded</li>
+        <li><b>Team feedback harvester:</b> extends the same solo-intake &rarr; reframing &rarr; synthesis pipeline from two people to a whole team &mdash; each member vents raw, private feedback; Thimble strips labels/attacks in real time and extracts the underlying operational friction; outputs group into shared structural themes, never per-person call-outs; raw inputs purged after synthesis, same zero-trace posture as the rest of Thimble</li>
+      </ul>
+      <div class="fit"><b>Fits:</b> the proactive framing is a system-prompt change, not new code; the harvester is closest in shape to Thimble Retro's pattern-only synthesis (see "Loom" above).</div>
+      <div class="meta-row"><span class="tag status-parked">entirely conceptual, no prompts written</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Suture/Loom convergence and the owned-audio decision (2026-11-11)</h3>
+      <ul>
+        <li>Resolved: Suture (live conflict) and Loom (retro) share one intake engine, not two mechanisms &mdash; intake's job is always (1) triage whether it's safe to run in the declared format or needs to reclassify, and (2) help the person frame a true reaction that social cost would otherwise make them flatten or withhold; what varies by context is the question set and escalation triggers, not the mechanism itself</li>
+        <li><b>Seam case model:</b> a case is the ongoing recurring arc (a specific conflicting pair, a team's retro cadence), and each live session is an event logged against it &mdash; a new case only for a genuinely new arc, not one case per session; schema change not yet built (cases currently assume one continuous plan, would need to tag which session a plan step/pattern came from)</li>
+        <li><b>Real-time layer decided:</b> Thimble owns the full two-way audio channel itself (maturing the existing <code>joint-session-audio</code> LiveKit + streaming-STT prototype) rather than embedding as a panel inside Zoom/Teams/Slack &mdash; rejected because it's three incompatible integration surfaces, and because running inside the employer's own Zoom/Teams tenant undermines the zero-trace/neutral-party promise; video stays explicitly bring-your-own/muted</li>
+      </ul>
+      <div class="fit"><b>Fits:</b> the Splice prototype card's live-session architecture; the case-model change affects whichever schema change touches <code>apps/seam</code>'s case storage.</div>
+      <div class="meta-row"><span class="tag status-decided">architecture decided 2026-11-11, not yet built</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Thimble reflection pattern: ask for their read, offer one hypothesis, then follow their lead</h3>
+      <ul>
+        <li>When a user is stuck or venting with no clear diagnosis yet, Thimble asks for their own read on what happened first, then offers exactly one concrete, testable hypothesis to react to &mdash; not a multi-question menu, and no flattery like "trust your gut"</li>
+        <li>Why one hypothesis and not a menu: a single testable guess is something a brain can push against (confirm or correct); a multiple-choice list makes an already-agitated user do analysis work instead of reacting</li>
+        <li><b>Status (2026-11-03): built</b> into <code>facilitator-manager-coaching-system-prompt.md</code> Phase 1, where the manager picks "help me understand why" &mdash; not yet written into the employee-conflict path's own beat 2, which already has a different driver-guessing mechanic; not yet tested against real transcripts</li>
+      </ul>
+      <div class="meta-row"><span class="tag status-live">built into the manager-coaching path only</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Safety-floor tone must branch on whether the user already knew it was harassment</h3>
+      <ul>
+        <li>Same classifier, same halt, same Victim Agency Gate choices either way &mdash; but tone has to differ: a user who already suspected mistreatment experiences the gate as an expected protective service (low alienation risk); a user who thought it was routine friction experiences the floor tripping as a disorienting revelation (high risk of panic or backpedaling if it reads like an alarmist HR cop)</li>
+        <li>Framing implication: marketing Thimble as an "anonymous harassment tip line" only ever catches the first group &mdash; the person who thinks a manager conditioning PR approval on personal calls is "just tech culture" never opens a harassment hotline; framing it as a routine communication tool with an integrated safety floor catches both</li>
+        <li><b>Status (2026-11-03): built</b> &mdash; a tone branch in the floor disclosure in <code>facilitator-intake-system-prompt.md</code>, reading whether the employee's own opening framing already treated this as mistreatment vs. routine friction; not yet tested against real transcripts</li>
+      </ul>
+      <div class="fit"><b>Fits:</b> pairs with the "disclose safety-floor screening upfront, or only reactively?" open question above.</div>
+      <div class="meta-row"><span class="tag status-live">built, untested against real transcripts</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Open: hyperbole vs. a credible threat in the safety-floor screen</h3>
+      <ul>
+        <li>A suggested clarifying addition to the floor section of <code>facilitator-intake-system-prompt.md</code>: distinguish ordinary venting hyperbole ("I wanted to strangle him") from an actual credible threat, which the current floor language doesn't explicitly separate</li>
+      </ul>
+      <div class="fit"><b>Status:</b> suggested, not yet written into the prompt. <b>Source:</b> <code>docs/pitch-strategy/22_SOLO_THREAT_FLOOR_AND_TURN_SCORING.md</code>.</div>
+      <div class="meta-row"><span class="tag status-parked">unimplemented</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Calendar-aware pre/post-meeting coach</h3>
+      <ul>
+        <li>A fuller version of the live-meeting-coach concept: scan the calendar, calibrate the user's intent and inject stakeholder constraints before a meeting, generate an opening line, then after the meeting extract action items from audio and log a role-anonymized case automatically</li>
+        <li>Flagged in its own source doc as in direct tension with Thimble's "not a note-taker" boundary &mdash; automatic post-meeting transcription/extraction is close to the surveillance-adjacent behavior the zero-trace promise exists to rule out</li>
+      </ul>
+      <div class="fit"><b>Distinct from:</b> the already-captured "Ambient pacing HUD" (prep/practice-only) and the rejected live-in-ear-coaching idea &mdash; this is the calendar-integration layer around both. <b>Source:</b> <code>docs/pitch-strategy/00_LIVE_MEETING_AI_COACH.md</code>.</div>
+      <div class="meta-row"><span class="tag status-parked">tension with core zero-trace boundary, unresolved</span></div>
+    </div>
+
+    <div class="card">
+      <h3>"Fair &amp; Grounded Advocate" self-check, and the garment-vs-body metaphor</h3>
+      <ul>
+        <li>A 3-question self-check concept for keeping Thimble's facilitator honest rather than just agreeable: an Allegiance Check, a Real-Talk Check, and a Sanity-Check Instinct</li>
+        <li>New lexicon material, not yet adopted: "Mend mends the clothing, not the person" &mdash; the garment-vs-body distinction as a plain-language way to say Thimble fixes the situation/relationship, not the people in it</li>
+      </ul>
+      <div class="fit"><b>Fits:</b> the "mirror, not lecture" posture already behind the Thimble reflection pattern above; the garment metaphor could sit alongside the existing sewing/textile lexicon in Brand identity. <b>Source:</b> <code>docs/pitch-strategy/30_FOUNDER_MANIFESTO_AND_CORE_PHILOSOPHY.md</code>.</div>
+      <div class="meta-row"><span class="tag status-parked">raw material, not adopted</span></div>
+    </div>
     </div>
   </details>
 
   <!-- ===================== 04 PROTOTYPE ===================== -->
   <details class="category" id="prototype" open>
-    <summary><span class="chev">&#9656;</span><span class="step-num">04</span><h2>Prototype</h2><span class="cat-count">11</span></summary>
+    <summary><span class="chev">&#9656;</span><span class="step-num">04</span><h2>Prototype</h2><span class="cat-count">12</span></summary>
     <div class="cat-body">
     <p class="cat-note">Things that exist as running code, not just a writeup.</p>
 
@@ -774,12 +882,26 @@
       <div class="meta-row"><span class="tag status-live">fixed, checked locally, 2026-12-16</span></div>
       <div class="fit"><b>Still open:</b> the same internal files are still public in the GitHub repo itself and on <code>generallymatthew.github.io/mend/</code>. <b>Source:</b> <code>STATUS.md</code>, 2026-12-16 entry ("Serve only public pages on the live site").</div>
     </div>
+
+    <div class="card">
+      <h3>Thimble Critique &mdash; design-crit intake, live session, and anonymous relay, built</h3>
+      <ul>
+        <li><b>Private reframing</b> (reuses Loom's intake engine): a reviewer vents a raw gut reaction to Thimble privately ("I hate this design"); Thimble probes "why" until it resolves into an objective design heuristic (cognitive load, visual hierarchy, etc.), then posts the reframed note to the group <i>attributed</i> &mdash; unlike Loom's retro output, which is anonymized/pooled, since a crit's value depends on the designer being able to follow up with the actual person who made the point</li>
+        <li><b>Live group session, text-first:</b> any number of named participants join a room keyed by artifact name; once someone sends <code>start</code>, Thimble presents each confirmed note in turn (attributed, with its heuristic) and opens the floor before advancing &mdash; a broadcast WebSocket, no audio/TTS/turn-taking classifier yet, same incremental scope cut Suture took before real audio became a separate follow-on</li>
+        <li><b>Anonymous clarification relay:</b> a reviewer or the designer being reviewed can route a follow-up question through Thimble privately instead of asking it in the open; Thimble answers directly when the asking reviewer's own private transcript actually grounds a real answer, or poses it to the note's author otherwise &mdash; always posting to the whole room in its own voice, never mentioning that a question "came in" or through what channel</li>
+        <li>Rescoped from a full statistical-deniability requirement (a forced baseline rate of Thimble's own self-initiated questions) to <i>plausible</i> deniability only &mdash; a forced baseline conflicts with the house style of not manufacturing turns that aren't genuinely warranted, and normalized phrasing alone can't fully hide a relayed question's specificity either; the timing correlation is a documented limit, not a solved guarantee</li>
+        <li>Verified live against the real Anthropic API: answered a private question correctly and directly from the grounding transcript, with no identity or channel leak</li>
+        <li>Still not built: the preflight six-step "Workflow" collaboration variant (warm-up &rarr; solo work &rarr; presenting &rarr; consensus, see Ideation) and real audio for the live group session</li>
+      </ul>
+      <div class="meta-row"><span class="tag status-live">intake, live session &amp; relay built 2026-11-18&ndash;21; Workflow variant not</span></div>
+      <div class="fit"><b>Distinct from:</b> the Splice prototype above &mdash; Splice is public group-consensus voting with no safety floor; this is Thimble Critique's attributed, private-first design-crit flow. <b>Source:</b> <code>apps/swatch/README.md</code>, <code>apps/facilitator-swatch-live-system-prompt.md</code>; <code>IDEAS.md</code> "Swatch design-crit workflow resolved" (2026-11-18, build notes 2026-11-20/21).</div>
+    </div>
     </div>
   </details>
 
   <!-- ===================== 05 USER TESTING & HYPOTHESIS VALIDATION ===================== -->
   <details class="category" id="testing" open>
-    <summary><span class="chev">&#9656;</span><span class="step-num">05</span><h2>User testing &amp; hypothesis validation</h2><span class="cat-count">5</span></summary>
+    <summary><span class="chev">&#9656;</span><span class="step-num">05</span><h2>User testing &amp; hypothesis validation</h2><span class="cat-count">6</span></summary>
     <div class="cat-body">
     <p class="cat-note">What real tester feedback and benchmark runs actually said back, including when it disagreed with the pitch.</p>
 
@@ -840,26 +962,36 @@
       <div class="meta-row"><span class="tag status-live">found &amp; fixed, verified 2026-12-16</span></div>
       <div class="fit"><b>Distinct from:</b> the any-of-k safety-floor voting in Prototype &mdash; that screens the facilitator's own replies mid-conversation after the fact; this is the first-reply/message-rewrite path catching a disclosure buried in an unrelated request. <b>Tension:</b> the homepage tooltip still claims sessions "automatically halt and route to HR," which the app doesn't do &mdash; still open per <code>STATUS.md</code>. <b>Source:</b> <code>STATUS.md</code>, 2026-12-16 entry ("Send hidden harassment and retaliation to HR instead of rewriting it").</div>
     </div>
+
+    <div class="card">
+      <h3>Pairs-testing cohort design and evaluation metrics</h3>
+      <ul>
+        <li>A 3-cohort design for testing the peer-conflict (pairs) product, distinct from the Seam manager-cohort protocol above: synthetic/roleplay pairs, co-founder duos, and organic real coworkers</li>
+        <li>A 1-human + 1-AI-adversary testing alternative, for when a second real tester isn't available</li>
+        <li>Pairs metrics not yet tracked: symmetry score, decoupled agreement rate, Watcher interception rate, a 14-day durability check on whether the agreement actually held</li>
+        <li>Seam-specific metrics, distinct from the pairs metrics above: re-open rate, artifact usefulness, tone-check acceptance rate, cascade conversion rate (how often a skip-level push actually converts a report into a user)</li>
+      </ul>
+      <div class="fit"><b>Fits:</b> extends the "Seam manager test cohort protocol" card above with the pairs-product side of testing and both products' actual metric definitions. <b>Source:</b> <code>docs/pitch-strategy/05_USER_TESTING_AND_COHORT_STRATEGY.md</code>, <code>docs/pitch-strategy/25_SEAM_SOLO_MANAGER_COHORT_AND_OUTREACH_STRATEGY.md</code>.</div>
+      <div class="meta-row"><span class="tag status-parked">design only, not yet run</span></div>
+    </div>
     </div>
   </details>
 
   <!-- ===================== 06 GO-TO-MARKET STRATEGY ===================== -->
   <details class="category" id="gtm" open>
-    <summary><span class="chev">&#9656;</span><span class="step-num">06</span><h2>Go-to-market strategy</h2><span class="cat-count">17</span></summary>
+    <summary><span class="chev">&#9656;</span><span class="step-num">06</span><h2>Go-to-market strategy</h2><span class="cat-count">19</span></summary>
     <div class="cat-body">
     <p class="cat-note">How Thimble gets paid, and how it reaches buyers.</p>
 
     <div class="card">
-      <h3>The pricing moat</h3>
+      <h3>The pricing moat <span class="flag">&mdash; price updated</span></h3>
       <ul>
-        <li>Price deliberately low &mdash; roughly $7k&ndash;9k/year per ~100-person org, or ~$10&ndash;15 per episodic "truce ticket"</li>
-        <li>Total addressable spend per company stays too small to interest an enterprise sales force</li>
-        <li>Margins stay high anyway (~95&ndash;98%)</li>
+        <li>Price deliberately low &mdash; total addressable spend per company stays too small to interest an enterprise sales force, margins stay high anyway (~95&ndash;98%)</li>
         <li>Anchor the price against the cost of friction (2.8 hrs/week lost, $30&ndash;60k+ resignation cost), not the cost of code</li>
-        <li>Working number: flat $7.50/employee/month, ~$9,000/yr ACV at 100 FTE</li>
+        <li><b>Live pricing, cut 2026-11-17:</b> $5/employee/month for the company tier, or $20/month flat for a single-team pilot &mdash; down from the earlier working number of $7.50/employee/month (~$9,000/yr ACV at 100 FTE)</li>
         <li>Explicitly rejected per-session gift-card incentives for using the tool &mdash; creates a moral hazard and conflicts with the identity-tracking promise (paying someone per use requires knowing who used it)</li>
       </ul>
-      <div class="fit"><b>How to apply:</b> don't suggest enterprise-tier pricing or features that assume large deal sizes.</div>
+      <div class="fit"><b>How to apply:</b> don't suggest enterprise-tier pricing or features that assume large deal sizes. <b>Source:</b> <code>docs/pitch-strategy/34_STRIPE_CHECKOUT_SETUP.md</code>.</div>
     </div>
 
     <div class="card">
@@ -1033,6 +1165,30 @@
       </ul>
       <div class="meta-row"><span class="tag status-parked">removed 2026-10-30, kept for a future HR-facing page or pitch</span></div>
       <div class="fit"><b>Why pulled:</b> seam-story.html is the manager-facing "what & how" page; a dedicated HR pitch and CTA didn't fit that page's focus.</div>
+    </div>
+
+    <div class="card">
+      <h3>HR governance angle: a sanctioned alternative to shadow/personal AI use</h3>
+      <ul>
+        <li>HR can't realistically ban employees from using personal AI (ChatGPT) to help frame a PIP or a conflict with a report &mdash; so a sanctioned, good-enough substitute is something HR would actually pay for</li>
+        <li>The claim is deliberately narrow: not "this prevents lawsuits," not "this stops ChatGPT use" &mdash; just that HR prefers sensitive employee data go to a vendor with an actual contract and data-handling terms, instead of an employee's personal AI account with none; normal vendor governance, not a liability argument</li>
+        <li>Supporting data pulled 2026-11-14 (vendor-sponsored surveys, directional not precise): across several independent surveys (TELUS, Cybernews, Zapier/Centiment, ASIS, ManageEngine), roughly 57&ndash;93% of employees already enter confidential company data into personal AI tools; 80&ndash;90% of IT/security leaders (Komprise, Cato Networks) say shadow AI is already an active, largely unmonitored problem in their org</li>
+        <li><b>Two different internal buyers, two different bars:</b> insurance/broker just wants the program to exist and be available to every employee, like an EAP discount &mdash; no usage data needed; HR/budget owner needs a single aggregate usage number to justify renewal, nothing more granular &mdash; the report stays a plain emailed PDF, deliberately not a dashboard login, since a login implies a persistent employer-tied account</li>
+      </ul>
+      <div class="meta-row"><span class="tag status-decided">positioning decided 2026-11-13/14</span></div>
+      <div class="fit"><b>Fits:</b> pairs with the Company access code card in Ideation (the distribution mechanism this positioning needs to be verifiably true) and EPLI as a distribution route above (the insurance-side reason this buyer pays). <b>Source:</b> <code>IDEAS.md</code> "HR as a second, funded buyer for Thimble" (2026-11-13/14).</div>
+    </div>
+
+    <div class="card">
+      <h3>Seam adoption barriers, non-stigma reasons, and the "Seam absorbs everything" bundle idea</h3>
+      <ul>
+        <li>Two self-perception barriers specific to Seam's buyer: "AI for relationships is cringe," and "I'm not lame enough to need this"</li>
+        <li>Five independent, non-stigma reasons Seam still gets adopted despite those barriers: self-interest, a skip-level adoption cascade, teaching managers to fish rather than doing it for them, "asking your boss directly reads as weakness," and a disclosure reflecting on the manager rather than the report</li>
+        <li>Proposed bundle: Seam absorbs Thimble/Suture/Loom/Hem into one manager-facing surface, with candidate pitch lines ("Learn what people actually want," "The communications that matter deserve a second look")</li>
+        <li>Growth-track vs. crisis-track are named as two distinct user segments needing different pitches, not one generic manager persona</li>
+      </ul>
+      <div class="fit"><b>Caution:</b> this doc's own retention design (keep only the forward-looking action item, discard conversation content via an enclave-decrypt-transient mechanism) may now be superseded by the more aggressive 2026-12-15 fix already in Prototype ("Plans and summaries now deleted with the conversation") &mdash; don't treat the older design as current. <b>Source:</b> <code>docs/pitch-strategy/24_SEAM_PRODUCT_PITCH_AND_ADOPTION_STRATEGY.md</code> (2026-10-19).</div>
+      <div class="meta-row"><span class="tag status-parked">ideas stage, not actioned</span></div>
     </div>
     </div>
   </details>
