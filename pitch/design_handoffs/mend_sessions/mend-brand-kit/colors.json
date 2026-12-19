@@ -14,9 +14,9 @@
     "rgb": "233,185,73",
     "role": "Accent"
   },
-  "oat": {
-    "hex": "#F6F1E7",
-    "rgb": "246,241,231",
+  "mist": {
+    "hex": "#F1F5F3",
+    "rgb": "241,245,243",
     "role": "Surface"
   }
 }
