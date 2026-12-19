@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; background: #F6F1E7; color: #17372E; font-family: 'Manrope', system-ui, sans-serif; }
+  body { margin: 0; background: #F1F5F3; color: #17372E; font-family: 'Manrope', system-ui, sans-serif; }
   a { color: #8c0d28; }
   a:hover { color: #660a1d; }
   .mg-section { width: 100%; max-width: 1040px; margin: 0 auto; padding: 56px 32px; border-bottom: 1px solid rgba(23,55,46,0.12); }
@@ -24,7 +24,7 @@
   .mg-swatch-name { font-weight: 800; font-size: 14px; margin: 0 0 2px; }
   .mg-swatch-hex { font-size: 12px; font-family: ui-monospace, 'SF Mono', monospace; opacity: 0.65; margin: 0 0 6px; }
   .mg-swatch-role { font-size: 12px; opacity: 0.75; margin: 0; line-height: 1.4; }
-  .mg-note { font-size: 13px; line-height: 1.6; padding: 14px 16px; border-radius: 12px; background: #eee7db; margin-top: 16px; }
+  .mg-note { font-size: 13px; line-height: 1.6; padding: 14px 16px; border-radius: 12px; background: #e2ece6; margin-top: 16px; }
   .mg-row { display: flex; flex-wrap: wrap; gap: 24px; }
   .mg-col { flex: 1 1 260px; min-width: 0; }
   .mg-sample-pill { display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; border-radius: 999px; padding: 10px 22px; }
@@ -89,16 +89,16 @@
         </div>
       </div>
       <div class="mg-swatch">
-        <div class="mg-swatch-fill" style="background: #F6F1E7; border-bottom: 1px solid rgba(23,55,46,0.12);"></div>
+        <div class="mg-swatch-fill" style="background: #F1F5F3; border-bottom: 1px solid rgba(23,55,46,0.12);"></div>
         <div class="mg-swatch-body">
-          <p class="mg-swatch-name">Oat</p>
-          <p class="mg-swatch-hex">#F6F1E7</p>
+          <p class="mg-swatch-name">Mist</p>
+          <p class="mg-swatch-hex">#F1F5F3</p>
           <p class="mg-swatch-role">Surface. Page background.</p>
         </div>
       </div>
     </div>
     <div class="mg-note">
-      <strong>Don't:</strong> Pink or Honey as body text on light backgrounds (2.2:1 / 1.6:1 contrast — fails WCAG AA). For pink-toned links or text, use the darker pink-700 step (#8c0d28, 8.5:1) instead of raw Pink.
+      <strong>Don't:</strong> Pink or Honey as body text on light backgrounds (2.2:1 / 1.6:1 contrast — fails WCAG AA). For pink-toned links or text, use the darker pink-700 step (#8c0d28, 8.7:1) instead of raw Pink.
     </div>
   </div>
 
@@ -129,13 +129,13 @@
   <div class="mg-section">
     <p class="mg-kicker">Logo</p>
     <h2 class="mg-h2">Thimble wordmark</h2>
-    <p style="font-size: 13px; line-height: 1.6; opacity: 0.8; max-width: 640px; margin: 0 0 20px;">The product name in a hand-lettered script, set in one solid color. The dot of the "i" is Thimble itself: the mascot's resting dome shape with its Oat pill mouth, filled in the same color as the letters. Use it wherever the Thimble product is the brand on screen.</p>
+    <p style="font-size: 13px; line-height: 1.6; opacity: 0.8; max-width: 640px; margin: 0 0 20px;">The product name in a hand-lettered script, set in one solid color. The dot of the "i" is Thimble itself: the mascot's resting dome shape with its cream pill mouth, filled in the same color as the letters. Use it wherever the Thimble product is the brand on screen.</p>
     <div class="mg-row">
       <div class="mg-col" style="flex-basis: 300px;">
-        <div class="mg-logo-tile" style="background: #F6F1E7; border: 1px solid rgba(23,55,46,0.12);">
+        <div class="mg-logo-tile" style="background: #F1F5F3; border: 1px solid rgba(23,55,46,0.12);">
           <img src="logo/thimble-wordmark-evergreen.svg" alt="Thimble" style="height: 44px; width: auto; display: block;">
         </div>
-        <p class="mg-mini-label" style="margin-top: 8px; text-align: center;">Evergreen on Oat</p>
+        <p class="mg-mini-label" style="margin-top: 8px; text-align: center;">Evergreen on Mist</p>
       </div>
       <div class="mg-col" style="flex-basis: 300px;">
         <div class="mg-logo-tile" style="background: #FFFFFF; border: 1px solid rgba(23,55,46,0.12);">
@@ -147,7 +147,7 @@
         <p class="mg-mini-label">Usage</p>
         <ul style="font-size: 13px; line-height: 1.7; opacity: 0.85; margin: 0; padding-left: 18px;">
           <li>File: <code style="font-size: 12px;">logo/thimble-wordmark-evergreen.svg</code> (transparent background, tightly cropped).</li>
-          <li>Evergreen (#17372E) only, on Oat or white. Use it on its own, with no other mark beside it.</li>
+          <li>Evergreen (#17372E) only, on Mist or white. Use it on its own, with no other mark beside it.</li>
           <li>Keep the Thimble dot the same color as the letters. The four-color bloom belongs to the live avatar, not the logo.</li>
           <li>Minimum height 20px on screen, so the dot's mouth still reads.</li>
         </ul>
@@ -207,7 +207,7 @@
           <li>Bloom: a weighted base color plus one radial gradient per state color, each anchored to its own corner (idle top-left, listening top-right, thinking bottom-right, talking bottom-left). The leading color gets weight .46, its neighbors .20, the opposite corner .14. Paused is .25 each, never grey.</li>
           <li>One white highlight at the leading color's corner, plus a soft inset shadow on the opposite side.</li>
           <li>Shape: idle and listening rest at <code style="font-size: 12px;">50% 50% 48% 52% / 58% 58% 42% 42%</code>. Active states wobble between that dome and a circle; never a hexagon or a polygon ripple.</li>
-          <li>Mouth is Oat (#F6F1E7), a pill at rest; it only goes fully round while thinking or talking.</li>
+          <li>Mouth is cream (#F6F1E7), a pill at rest; it only goes fully round while thinking or talking.</li>
           <li>Floor shadow: a flattened dark-ink ellipse directly under the body, soft-edged, never a hard drop shadow.</li>
         </ul>
       </div>
@@ -252,7 +252,7 @@
       <span class="mg-tag">Resolved</span>
       <span class="mg-tag" style="background: #fbe9ed; color: #660a1d;">Pink tag</span>
     </div>
-    <p style="font-size: 12px; opacity: 0.65; margin-top: 14px;">Buttons &amp; headings use Manrope 800. Pink fill always pairs with Evergreen text, never Oat (fails contrast).</p>
+    <p style="font-size: 12px; opacity: 0.65; margin-top: 14px;">Buttons &amp; headings use Manrope 800. Pink fill always pairs with Evergreen text, never Mist (fails contrast).</p>
   </div>
 
   <!-- Brand themes -->
@@ -260,10 +260,10 @@
     <p class="mg-kicker">Voice</p>
     <h2 class="mg-h2">Brand themes</h2>
     <div class="mg-row">
-      <span class="mg-tag" style="background: #eee7db; color: #17372E;">Resolution</span>
-      <span class="mg-tag" style="background: #eee7db; color: #17372E;">Impartiality</span>
-      <span class="mg-tag" style="background: #eee7db; color: #17372E;">Privacy &amp; anonymity</span>
-      <span class="mg-tag" style="background: #eee7db; color: #17372E;">People &amp; collaboration</span>
+      <span class="mg-tag" style="background: #e2ece6; color: #17372E;">Resolution</span>
+      <span class="mg-tag" style="background: #e2ece6; color: #17372E;">Impartiality</span>
+      <span class="mg-tag" style="background: #e2ece6; color: #17372E;">Privacy &amp; anonymity</span>
+      <span class="mg-tag" style="background: #e2ece6; color: #17372E;">People &amp; collaboration</span>
     </div>
     <p style="font-size: 12px; opacity: 0.6; margin-top: 20px;">No aphorism headlines or clever reversals ("X is the symptom, Y is the cause", "it didn't X, it Y'd"). State what the thing does, plainly.</p>
   </div>
