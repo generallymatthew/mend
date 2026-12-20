@@ -119,7 +119,7 @@
     <a class="toc-link" data-target="discovery" href="#discovery"><span class="toc-step">01</span>Discovery <span class="toc-count">10</span></a>
     <a class="toc-link" data-target="framing" href="#framing"><span class="toc-step">02</span>Problem framing <span class="toc-count">10</span></a>
     <a class="toc-link" data-target="ideation" href="#ideation"><span class="toc-step">03</span>Ideation <span class="toc-count">39</span></a>
-    <a class="toc-link" data-target="prototype" href="#prototype"><span class="toc-step">04</span>Prototype <span class="toc-count">12</span></a>
+    <a class="toc-link" data-target="prototype" href="#prototype"><span class="toc-step">04</span>Prototype <span class="toc-count">13</span></a>
     <a class="toc-link" data-target="testing" href="#testing"><span class="toc-step">05</span>User testing &amp; hypotheses <span class="toc-count">6</span></a>
     <a class="toc-link" data-target="gtm" href="#gtm"><span class="toc-step">06</span>Go-to-market strategy <span class="toc-count">19</span></a>
     <a class="toc-link" data-target="decks" href="#decks"><span class="toc-step">07</span>Pitch decks <span class="toc-count">4</span></a>
@@ -756,7 +756,7 @@
 
   <!-- ===================== 04 PROTOTYPE ===================== -->
   <details class="category" id="prototype" open>
-    <summary><span class="chev">&#9656;</span><span class="step-num">04</span><h2>Prototype</h2><span class="cat-count">12</span></summary>
+    <summary><span class="chev">&#9656;</span><span class="step-num">04</span><h2>Prototype</h2><span class="cat-count">13</span></summary>
     <div class="cat-body">
     <p class="cat-note">Things that exist as running code, not just a writeup.</p>
 
@@ -895,6 +895,19 @@
       </ul>
       <div class="meta-row"><span class="tag status-live">intake, live session &amp; relay built 2026-11-18&ndash;21; Workflow variant not</span></div>
       <div class="fit"><b>Distinct from:</b> the Splice prototype above &mdash; Splice is public group-consensus voting with no safety floor; this is Thimble Critique's attributed, private-first design-crit flow. <b>Source:</b> <code>apps/swatch/README.md</code>, <code>apps/facilitator-swatch-live-system-prompt.md</code>; <code>IDEAS.md</code> "Swatch design-crit workflow resolved" (2026-11-18, build notes 2026-11-20/21).</div>
+    </div>
+
+    <div class="card">
+      <h3>Thimble's opening line settled, with a "How Thimble works" toggle built into the first bubble</h3>
+      <ul>
+        <li>Opener went through three tries: the 2026-12-15 line ("What happened, and who's involved? Tell it the way you'd tell a friend...") was dropped as odd, then "Tell me what's going on." shipped but read as too blunt for a first message, then settled same-day on "Hi, I'm Thimble. What's been going on?" &mdash; an open question meant to feel warm and invite the backstory</li>
+        <li>A bold "How Thimble works" toggle (no underline, by design) now lives inside that first bubble and expands it in place with four short points: what it runs on (Claude, from Anthropic, with the team's own tested instructions), what it's told to look for (the pressure behind the other person's reaction, not personality), where it stops (harassment, discrimination or retaliation go to HR first &mdash; it won't soften or drop them from a message), and what happens to what you say (roles not names; deleted on tab close or after 30 idle minutes)</li>
+        <li>Picked over a modal, from the "Thimble opener" mockup canvas (Option A); the toggle is page copy only &mdash; never spoken, never sent to the model, which only ever sees the opening line itself</li>
+        <li>Code: <code>addHowItWorks()</code> and <code>HOW_IT_WORKS_HTML</code> in <code>apps/seam/static/index.html</code>, hooked into the launch reveal, <code>newConversation()</code>, and the copy of the opener into the thread on first send</li>
+        <li>Checked in the built-in browser against the local server: launch and New session both show the opener and toggle, expand/collapse work, no console errors; not tested: the opener after a first message is sent (needs a paid model call), and phone width</li>
+      </ul>
+      <div class="meta-row"><span class="tag status-live">shipped from main, 2026-12-19</span></div>
+      <div class="fit"><b>Fits:</b> the safety-floor message-writing fix in User testing &amp; hypothesis validation below &mdash; same first-reply surface. <b>Source:</b> <code>STATUS.md</code>, 2026-12-19 entries; cherry-picked from <code>group-sessions</code>, which still holds group sessions back.</div>
     </div>
     </div>
   </details>
@@ -1383,11 +1396,11 @@
         <li><b>Evergreen</b> #17372E &mdash; ink: text, dark backgrounds, primary buttons</li>
         <li><b>Mend Pink</b> #F3829A &mdash; primary: logo, fills, icons; never body text on a light background (use the pink-700 step #8c0d28 for pink-toned text/links instead)</li>
         <li><b>Honey</b> #E9B949 &mdash; accent: highlights, "resolved" states, fills only</li>
-        <li><b>Oat</b> #F6F1E7 &mdash; surface/page background</li>
-        <li>Approved pairings: pink mark + evergreen text on oat &middot; pink mark + oat text on evergreen &middot; evergreen mark + evergreen text on pink</li>
+        <li><b>Mist</b> #F1F5F3 &mdash; surface/page background (replaced Oat #F6F1E7 on 2026-12-19; Oat read as a default Claude-generated palette)</li>
+        <li>Approved pairings: pink mark + evergreen text on mist &middot; pink mark + mist text on evergreen &middot; evergreen mark + evergreen text on pink</li>
       </ul>
       <div class="meta-row"><span class="tag status-decided">shipped brand kit</span></div>
-      <div class="fit"><b>Source:</b> <code>pitch/design_handoffs/mend_sessions/mend-brand-kit/brand-guide.html</code> &mdash; also covers type scale, corner radius (8 / 16 / 28 / pill), and soft ink-tinted elevation shadows.</div>
+      <div class="fit"><b>Source:</b> <code>pitch/design_handoffs/mend_sessions/mend-brand-kit/brand-guide.html</code> &mdash; also covers type scale, corner radius (8 / 16 / 28 / pill), and soft ink-tinted elevation shadows. <b>Status:</b> Mist rollout covers Thimble Resolve, Resolve Live, Critique, Retro, Spool, the manager app, and the brand kit guide/colour files; Thimble's mouth stays cream. <code>STATUS.md</code>/commit, "Switch Thimble's background palette from Oat to Mist," 2026-12-19.</div>
     </div>
 
     <div class="card">
