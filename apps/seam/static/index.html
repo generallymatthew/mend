@@ -1331,6 +1331,29 @@
   .hold-wrap .mic-label { left: auto; right: 0; transform: none; font-size: 12.5px; padding: 5px 10px; }
   .mic-label.live { color: #E85D4A; }
 
+  /* Live voice (static/live_voice.js), only when the server has it on
+     (body.live-available). The stage mic then starts a spoken conversation
+     with one tap and ends it with another, and the hold-to-record memo mic
+     moves to its place beside the message box on every layout. While
+     talking, the message box gives way to a bar with a way back to typing. */
+  body.live-available[data-layout="split"] .mic-wrap { display: flex; }
+  .talk-mic-btn .live-stop { display: none; width: 18px; height: 18px; border-radius: 4px; background: #fff; }
+  .talk-mic-btn.live-on { background: var(--accent-pink) !important; animation: live-mic-pulse 1.6s ease-out infinite; }
+  .talk-mic-btn.live-on svg { display: none; }
+  .talk-mic-btn.live-on .live-stop { display: block; }
+  @keyframes live-mic-pulse { 0% { box-shadow: 0 0 0 0 rgba(243,130,154,.55); } 100% { box-shadow: 0 0 0 22px rgba(243,130,154,0); } }
+  .live-bar {
+    display: none; flex: 1; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--accent-pink-bg); border-radius: 16px; padding: 14px 18px;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .live-bar button { border: none; background: none; font: inherit; font-weight: 700; color: var(--ink); text-decoration: underline; cursor: pointer; padding: 4px 0; }
+  body.live-on .composer-pill { display: none; }
+  body.live-on .live-bar { display: flex; }
+  body.live-on .stage-sound-btn { visibility: hidden; }
+  .bubble.live-partial { opacity: .7; }
+  @media (prefers-reduced-motion: reduce) { .talk-mic-btn.live-on { animation: none; } }
+
   /* Reset modal, docked to the avatar-stage box on desktop -- see the
      #reset-overlay.docked rule near the modal's own CSS: same mobile
      design, just resized to fill the stage instead of floating centered
@@ -1472,6 +1495,7 @@
         </svg>
         <button class="talk-mic-btn" id="stage-mic-btn" type="button" title="Hold to record a voice memo">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>
+          <span class="live-stop" aria-hidden="true"></span>
         </button>
       </div>
     </div>
@@ -1550,6 +1574,10 @@
           <button class="send-btn" id="send-btn" title="Send">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#17372E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
           </button>
+        </div>
+        <div class="live-bar" id="live-bar" role="status">
+          <span>Live voice is on. Your words appear here as you talk.</span>
+          <button type="button" id="live-bar-stop">Stop and type instead</button>
         </div>
       </div>
     </div>
@@ -2424,6 +2452,7 @@ function applyCaseStatus(caseObj) {
 }
 
 function newConversation() {
+  if (typeof liveVoice !== "undefined") liveVoice.stop();
   activeConvo = null;
   pendingTurns = null;
   pendingHistory = [{ role: "assistant", content: INTRO_TEXT }];
@@ -2449,6 +2478,7 @@ function newConversation() {
 }
 
 async function openConvo(id, type) {
+  if (typeof liveVoice !== "undefined") liveVoice.stop();
   activeConvo = { id, type };
   pendingTurns = null;
   pendingHistory = null;
@@ -2940,7 +2970,19 @@ composerEl.addEventListener("input", () => {
   composerEl.style.height = "auto";
   composerEl.style.height = composerEl.scrollHeight + "px";
 });
-wirePushToTalk(document.getElementById("mic-btn"), composerEl, document.getElementById("stage-mic-btn"));
+// When the server has live voice on (static/live_voice.js), the stage mic
+// starts a spoken conversation instead, and the memo mic is the composer's
+// own. Otherwise the stage mic stays a second hold-to-record button.
+(async () => {
+  let live = false;
+  try {
+    const res = await fetch(apiPath("/api/voice/live-config"));
+    live = res.ok && (await res.json()).live;
+  } catch (e) {}
+  live = live && typeof liveVoice !== "undefined";
+  wirePushToTalk(document.getElementById("mic-btn"), composerEl, live ? null : document.getElementById("stage-mic-btn"));
+  if (live) liveVoice.enable();
+})();
 
 // Opening bubble starts as a pending/typing-dots placeholder (same markup
 // appendBubble uses for a real pending reply) and only fills in after a
@@ -3706,7 +3748,8 @@ function stageAvatarTick(now) {
     const p = (now - stageSpeech.start) / stageSpeech.dur;
     if (p >= 0 && p < 1) speechLevel = Math.abs(Math.sin(Math.PI * stageSpeech.syl * p));
   }
-  const ttsLevel = speaking ? (stageSpeech ? speechLevel : simLevel) : 0;
+  // Live voice sets window.liveVoiceLevel from Thimble's real audio.
+  const ttsLevel = speaking ? (window.liveVoiceLevel != null ? window.liveVoiceLevel : stageSpeech ? speechLevel : simLevel) : 0;
   const active = listening || speaking || thinkingState;
   if (!active) {
     stageRingEl.style.transform = "none";
@@ -4131,6 +4174,7 @@ function clearSessionView() {
 // From an open session the conversation dissolves first and the doors
 // close over the empty screen; from held doors it's cleared behind them.
 function endSession(reason) {
+  if (typeof liveVoice !== "undefined") liveVoice.stop();
   if (endingSession) return;
   document.getElementById("door-ended-reason").textContent = reason || "Session ended.";
   if (doorsOpen()) {
@@ -4230,5 +4274,6 @@ setTimeout(waitingRoomReady, 6000);
 
 loadConversations().finally(waitingRoomReady);
 </script>
+<script src="static/live_voice.js"></script>
 </body>
 </html>

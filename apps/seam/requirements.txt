@@ -9,3 +9,4 @@ gspread>=6  # appends each /api/survey response to a Google Sheet -- see server.
 google-auth>=2.30
 requests>=2.31  # direct Drive API calls for cases.db backup uploads (upload_backup_to_drive in server.py) -- used transitively by google-auth/gspread already, declared explicitly since server.py now imports it directly
 httpx
+google-genai>=1.20  # live voice: Gemini Live + Flash on Vertex AI (live_voice.py)

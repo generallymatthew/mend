@@ -11,7 +11,7 @@ A conflict-case manager for people managers, not employees. A manager opens a ca
 
 ## What's real here
 
-A working FastAPI backend plus a plain HTML/JS frontend, single-user, local-only, no build step, same pattern as this repo's other small apps (`../thimble`, `../manager-coaching-app`). Text only, no voice.
+A working FastAPI backend plus a plain HTML/JS frontend, single-user, local-only, no build step, same pattern as this repo's other small apps (`../thimble`, `../manager-coaching-app`). Typing is the default; the mic beside the message box records a voice memo that becomes editable text. Live voice (`live_voice.py`, `static/live_voice.js`, off unless `LIVE_VOICE_ENABLED=1`) adds a spoken conversation from the stage mic: Gemini Live talks, Gemini Flash keeps the case and the safety check current from the transcript. See the 2026-12-20 entry in `../../STATUS.md`.
 
 Nothing from a conversation outlives its session. The chat text lives only in the running process's memory. What Thimble derives from it (case summary, plan steps, meeting strategy, written title/preview) is held in SQLite while the session is open, then deleted along with the chat when the session is ended, the tab closes, or 30 minutes pass without activity. Content-free event counts are kept longer. Database backups leave conversation content out. Tests: `SEAM_TEST_MODE=true .venv/bin/python tests/test_retention.py`. With `SEAM_TEST_MODE` off, a crash mid-session can leave that session's rows in `cases.db`; production has it on, so the database is in memory.
 

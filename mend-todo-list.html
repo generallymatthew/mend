@@ -248,7 +248,10 @@
     {id:'t95', tag:'thimble', when:{verb:'Due', date:'Dec 21, 2026'}, label:'Write to Harry with UX feedback', sub:'Added 2026-12-19.'},
     {id:'t96', tag:'thimble', when:{verb:'Due', date:'Dec 21, 2026'}, label:'Write to William about HR and legal considerations', sub:'Added 2026-12-19.'},
     {id:'t97', tag:'grant', when:{verb:'Due', date:'Dec 21, 2026'}, label:'Submit my invoice to the NC small business fund', sub:'Added 2026-12-19.'},
-    {id:'t98', tag:'thimble', when:{verb:'Due', date:'Dec 21, 2026'}, label:'Implement the Vertex live voice capabilities', sub:'Added 2026-12-19.'},
+    {id:'t98', tag:'thimble', when:{verb:'Due', date:'Dec 21, 2026'}, label:'Implement the Vertex live voice capabilities', sub:'Built in the manager app 2026-12-20 (apps/seam/live_voice.py and static/live_voice.js; tap the stage mic). The items below are what is left before it goes live.'},
+    {id:'t118', tag:'thimble', label:'Try live voice in the manager app with a real microphone (localhost:8460, tap the stage mic)', sub:'Added 2026-12-20. Only tested with synthesized speech so far. Watch for Thimble jumping in mid-sentence after a short pause, and whether turn-taking feels too slow or too quick (LIVE_SILENCE_MS, default 1200).'},
+    {id:'t119', tag:'thimble', label:'Create a Google Cloud service-account key for Vertex AI and add it to Render', sub:'Added 2026-12-20. Render has no gcloud login: paste the key JSON into GOOGLE_VERTEX_SERVICE_ACCOUNT_JSON, then set LIVE_VOICE_ENABLED=1. Role needed: Vertex AI User. The live site has no access gate on, so also set ACCESS_GATE=on, or LIVE_VOICE_ALLOW_OPEN=1 to let any visitor use it.'},
+    {id:'t121', tag:'thimble', label:'Add Google (Gemini, live voice) to the privacy policy before turning live voice on', sub:'Added 2026-12-20. privacy.html names Anthropic, Deepgram and OpenAI only. Live voice sends the manager\'s audio and transcript to Google Vertex AI, so the provider list and the "what we send" section need Google added.'},
   ];
 
   var TAG_LABELS = {domain:'Domain', managers:'Managers', grant:'Grants', incubator:'Incubators', mvp:'MVP', epli:'EPLI', seam:'Seam', pilot:'Manager User Test', outreach:'HR Feedback Outreach', conf:'Conferences', linkedin:'LinkedIn & Teardowns', triangle:'Triangle Rooms', thimble:'Thimble'};

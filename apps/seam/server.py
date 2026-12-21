@@ -1295,6 +1295,64 @@ def seed_context_message(case: dict, plan: list[dict]) -> str | None:
     )
 
 
+def alternating(conversation: list[dict]) -> list[dict]:
+    """The conversation as Claude's API takes it: roles strictly alternating
+    and starting with the manager. A spoken stretch (live_voice.py) can leave
+    two turns in a row from one side, e.g. the manager talking over Thimble
+    before it said anything, so those are joined into one."""
+    out: list[dict] = []
+    for m in conversation:
+        if out and out[-1]["role"] == m["role"]:
+            out[-1]["content"] += "\n\n" + m["content"]
+        else:
+            out.append({"role": m["role"], "content": m["content"]})
+    if out and out[0]["role"] == "assistant":
+        out.insert(0, {"role": "user", "content": "(The manager opened the app.)"})
+    return out
+
+
+def apply_case_signal(conn: sqlite3.Connection, case_id: str, signal: dict) -> None:
+    """Writes what a reply's <mend_signal> says onto the case: title,
+    summary, actions, floor, names to redact, plan steps. Shared by typed
+    replies (facilitator_reply) and spoken ones (live_voice.py), so a
+    case updates the same way however the manager talks to Thimble."""
+    fields = {}
+    for key in ("stage", "tension_summary", "last_action", "next_action", "floor_triggered", "closing_check_result", "closing_check_want"):
+        if signal.get(key) is not None:
+            fields[key] = signal[key]
+    if signal.get("case_title"):
+        fields["title"] = signal["case_title"]
+    if signal.get("handoff_ready") is not None:
+        fields["handoff_ready"] = int(bool(signal["handoff_ready"]))
+    if fields:
+        set_clause = ", ".join(f"{k} = ?" for k in fields)
+        conn.execute(
+            f"UPDATE cases SET {set_clause}, updated_at = ? WHERE id = ?",
+            (*fields.values(), time.time(), case_id),
+        )
+    else:
+        conn.execute("UPDATE cases SET updated_at = ? WHERE id = ?", (time.time(), case_id))
+    # Mirror the per-session subset of those same fields onto the case's
+    # *current* session row -- `cases` stays the live snapshot nothing
+    # else has to change to keep reading (see case_sessions' own comment
+    # in init_db), case_sessions is what accumulates real history across
+    # sessions over time.
+    session_fields = {k: v for k, v in fields.items() if k in
+                       ("tension_summary", "last_action", "next_action", "closing_check_result", "closing_check_want")}
+    if session_fields:
+        current_session_id = conn.execute(
+            "SELECT current_session_id FROM cases WHERE id = ?", (case_id,)
+        ).fetchone()["current_session_id"]
+        if current_session_id:
+            set_clause = ", ".join(f"{k} = ?" for k in session_fields)
+            conn.execute(
+                f"UPDATE case_sessions SET {set_clause}, updated_at = ? WHERE id = ?",
+                (*session_fields.values(), time.time(), current_session_id),
+            )
+    merge_names(case_id, signal.get("names"))
+    add_seam_plan_steps(conn, case_id, signal.get("plan_steps_to_add"))
+
+
 def facilitator_reply(case_id: str, conn: sqlite3.Connection, kind: str = "conflict") -> dict:
     """Assumes the latest turn just appended to CONVERSATIONS[case_id] is the
     user's. On failure, rolls that turn back off so the conversation always
@@ -1306,7 +1364,7 @@ def facilitator_reply(case_id: str, conn: sqlite3.Connection, kind: str = "confl
     if client is None:
         conversation.pop()
         return {"reply": "(server error: ANTHROPIC_API_KEY is not set in this shell)", "signal": None}
-    visible_history = [{"role": m["role"], "content": m["content"]} for m in conversation]
+    visible_history = alternating(conversation)
     try:
         response = client.messages.create(
             model=MODEL,
@@ -1325,41 +1383,7 @@ def facilitator_reply(case_id: str, conn: sqlite3.Connection, kind: str = "confl
     conversation.append({"role": "assistant", "content": raw, "visible": visible, "hidden": False})
 
     if signal:
-        fields = {}
-        for key in ("stage", "tension_summary", "last_action", "next_action", "floor_triggered", "closing_check_result", "closing_check_want"):
-            if signal.get(key) is not None:
-                fields[key] = signal[key]
-        if signal.get("case_title"):
-            fields["title"] = signal["case_title"]
-        if signal.get("handoff_ready") is not None:
-            fields["handoff_ready"] = int(bool(signal["handoff_ready"]))
-        if fields:
-            set_clause = ", ".join(f"{k} = ?" for k in fields)
-            conn.execute(
-                f"UPDATE cases SET {set_clause}, updated_at = ? WHERE id = ?",
-                (*fields.values(), time.time(), case_id),
-            )
-        else:
-            conn.execute("UPDATE cases SET updated_at = ? WHERE id = ?", (time.time(), case_id))
-        # Mirror the per-session subset of those same fields onto the case's
-        # *current* session row -- `cases` stays the live snapshot nothing
-        # else has to change to keep reading (see case_sessions' own comment
-        # in init_db), case_sessions is what accumulates real history across
-        # sessions over time.
-        session_fields = {k: v for k, v in fields.items() if k in
-                           ("tension_summary", "last_action", "next_action", "closing_check_result", "closing_check_want")}
-        if session_fields:
-            current_session_id = conn.execute(
-                "SELECT current_session_id FROM cases WHERE id = ?", (case_id,)
-            ).fetchone()["current_session_id"]
-            if current_session_id:
-                set_clause = ", ".join(f"{k} = ?" for k in session_fields)
-                conn.execute(
-                    f"UPDATE case_sessions SET {set_clause}, updated_at = ? WHERE id = ?",
-                    (*session_fields.values(), time.time(), current_session_id),
-                )
-        merge_names(case_id, signal.get("names"))
-        add_seam_plan_steps(conn, case_id, signal.get("plan_steps_to_add"))
+        apply_case_signal(conn, case_id, signal)
     # Defense in depth: the prompt already tells the model never to use a
     # real name in its own reply text, but redact here too in case a name
     # slips through (as it occasionally does) -- same safety net applied to
@@ -1687,7 +1711,7 @@ def meeting_strategy_reply(session_id: str, conn: sqlite3.Connection) -> dict:
     if client is None:
         conversation.pop()
         return {"reply": "(server error: ANTHROPIC_API_KEY is not set in this shell)", "signal": None}
-    visible_history = [{"role": m["role"], "content": m["content"]} for m in conversation]
+    visible_history = alternating(conversation)
     try:
         response = client.messages.create(
             model=MODEL,
@@ -1826,7 +1850,7 @@ def written_facilitator_reply(session_id: str, conn: sqlite3.Connection) -> dict
     if client is None:
         conversation.pop()
         return {"reply": "(server error: ANTHROPIC_API_KEY is not set in this shell)", "feedback": None}
-    visible_history = [{"role": m["role"], "content": m["content"]} for m in conversation]
+    visible_history = alternating(conversation)
     try:
         response = client.messages.create(
             model=MODEL,
@@ -2203,3 +2227,94 @@ async def submit_survey_post(request: Request):
         f.write(json.dumps(record) + "\n")
     print(f"[survey/post] {json.dumps(record)}", flush=True)
     return {"ok": True}
+
+
+# --- Live voice (Gemini Live + Flash, see live_voice.py) -----------------
+
+import live_voice  # noqa: E402  (registers routes on the app defined above)
+from types import SimpleNamespace  # noqa: E402
+
+
+def _live_access_allowed(ws, allow_open: bool) -> bool:
+    """The access gate for the live-voice socket, which the HTTP middleware
+    never sees. Fails closed: with no codes configured (local dev) it's
+    refused unless LIVE_VOICE_ALLOW_OPEN is set."""
+    if not gate_enabled():
+        return allow_open
+    code = ws.cookies.get(ACCESS_COOKIE)
+    return bool(company_for_code(code)) and not code_over_cap(code)
+
+
+def _live_open_conversation(kind: str | None, id_: str) -> list[dict] | None:
+    """The in-memory conversation a spoken stretch continues, or None if
+    it's gone (ended, or swept after 30 idle minutes)."""
+    if kind in CASE_SYSTEM_PROMPTS:
+        with db() as conn:
+            case = get_case(conn, id_)
+            if case is None:
+                return None
+            if id_ not in CONVERSATIONS:
+                CONVERSATIONS[id_] = []
+                seed = seed_context_message(case, get_plan_steps(conn, id_))
+                if seed:
+                    CONVERSATIONS[id_].append({"role": "user", "content": seed, "hidden": True})
+                    CONVERSATIONS[id_].append({"role": "assistant", "content": "Got it, picking this back up.", "hidden": True})
+        touch(id_)
+        return CONVERSATIONS[id_]
+    store = {"meeting": MEETING_CONVERSATIONS, "written": WRITTEN_CONVERSATIONS}.get(kind)
+    if store is None or id_ not in store:
+        return None
+    touch(id_)
+    return store[id_]
+
+
+async def _live_create_case(kind: str, history: list[dict]) -> dict:
+    """Same as /api/resolve-general for a case: the spoken turns so far
+    become the case's conversation (the same list object, so later turns
+    keep landing in it). Already counted when the socket opened."""
+    case = await create_case(CaseCreate(kind=kind))
+    CONVERSATIONS[case["id"]] = history
+    return case
+
+
+def _live_case_payload(case_id: str) -> dict:
+    with db() as conn:
+        case = get_case(conn, case_id)
+        if case is None:
+            return {"case": None, "plan": []}
+        case["roster"] = roster_for_case(case_id)
+        return {"case": case, "plan": get_plan_steps(conn, case_id)}
+
+
+def _live_apply_case_signal(case_id: str, signal: dict) -> dict:
+    with db() as conn:
+        if get_case(conn, case_id) is not None:
+            apply_case_signal(conn, case_id, signal)
+            case = get_case(conn, case_id)
+            if case["handoff_ready"]:
+                log_event(conn, case_id, case["kind"], "output_generated")
+    return _live_case_payload(case_id)
+
+
+def _live_log_turn(case_id: str, kind: str, turn: int) -> None:
+    with db() as conn:
+        log_event(conn, case_id, kind, "turn", turn)
+
+
+live_voice.register(app, SimpleNamespace(
+    access_allowed=_live_access_allowed,
+    count_new_conversation=count_new_conversation,
+    open_conversation=_live_open_conversation,
+    create_case=_live_create_case,
+    case_payload=_live_case_payload,
+    apply_case_signal=_live_apply_case_signal,
+    log_turn=_live_log_turn,
+    touch=touch,
+    redact=redact_names,
+    strip_signal=strip_signal,
+    with_first_reply=with_first_reply,
+    case_prompts=CASE_SYSTEM_PROMPTS,
+    general_prompt=GENERAL_SYSTEM_PROMPT,
+    classify_prompt=CLASSIFY_SYSTEM_PROMPT,
+    intro_text="Hi, I'm Thimble. What's been going on?",
+))
