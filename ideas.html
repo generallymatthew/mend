@@ -119,7 +119,7 @@
     <a class="toc-link" data-target="discovery" href="#discovery"><span class="toc-step">01</span>Discovery <span class="toc-count">10</span></a>
     <a class="toc-link" data-target="framing" href="#framing"><span class="toc-step">02</span>Problem framing <span class="toc-count">10</span></a>
     <a class="toc-link" data-target="ideation" href="#ideation"><span class="toc-step">03</span>Ideation <span class="toc-count">39</span></a>
-    <a class="toc-link" data-target="prototype" href="#prototype"><span class="toc-step">04</span>Prototype <span class="toc-count">13</span></a>
+    <a class="toc-link" data-target="prototype" href="#prototype"><span class="toc-step">04</span>Prototype <span class="toc-count">14</span></a>
     <a class="toc-link" data-target="testing" href="#testing"><span class="toc-step">05</span>User testing &amp; hypotheses <span class="toc-count">6</span></a>
     <a class="toc-link" data-target="gtm" href="#gtm"><span class="toc-step">06</span>Go-to-market strategy <span class="toc-count">19</span></a>
     <a class="toc-link" data-target="decks" href="#decks"><span class="toc-step">07</span>Pitch decks <span class="toc-count">4</span></a>
@@ -756,7 +756,7 @@
 
   <!-- ===================== 04 PROTOTYPE ===================== -->
   <details class="category" id="prototype" open>
-    <summary><span class="chev">&#9656;</span><span class="step-num">04</span><h2>Prototype</h2><span class="cat-count">13</span></summary>
+    <summary><span class="chev">&#9656;</span><span class="step-num">04</span><h2>Prototype</h2><span class="cat-count">14</span></summary>
     <div class="cat-body">
     <p class="cat-note">Things that exist as running code, not just a writeup.</p>
 
@@ -908,6 +908,19 @@
       </ul>
       <div class="meta-row"><span class="tag status-live">shipped from main, 2026-12-19</span></div>
       <div class="fit"><b>Fits:</b> the safety-floor message-writing fix in User testing &amp; hypothesis validation below &mdash; same first-reply surface. <b>Source:</b> <code>STATUS.md</code>, 2026-12-19 entries; cherry-picked from <code>group-sessions</code>, which still holds group sessions back.</div>
+    </div>
+
+    <div class="card">
+      <h3>Live voice built into the manager app, on Gemini instead of Claude</h3>
+      <ul>
+        <li>Tapping the stage mic starts a spoken conversation and tapping again ends it &mdash; no separate Chat/Live switch; the hold-to-record memo mic sits beside the message box on every layout; while talking the mic turns pink with a stop square and a countdown, the message box becomes a "Stop and type instead" bar, and both sides of the spoken conversation fill the thread as text, same as typed turns</li>
+        <li>Gemini Live (<code>gemini-3.8-live</code>, Vertex AI) does the actual talking; after each turn, Gemini Flash reads the transcript with the same prompt the text app uses and produces the <code>&lt;mend_signal&gt;</code> that Live itself can't &mdash; that signal updates the case through a new shared <code>apply_case_signal</code>, split out of <code>facilitator_reply</code> so typed and spoken turns update the same case the same way</li>
+        <li>Before a case exists, Live runs on the general prompt and Flash classifies after each turn; once it's conflict or coaching, a case is created and Live reconnects on that track's own prompt at the next pause</li>
+        <li>Paid from the Google Cloud credit rather than Anthropic's &mdash; the first real non-Claude model cost in the product. The socket checks the access code itself (HTTP middleware never sees WebSockets) and refuses everyone when no codes are set, unless deliberately opened up; capped at 5 concurrent sessions, 25 minutes each</li>
+        <li>Checked with synthesized speech streamed in real time and a stand-in mic in the browser preview: a two-turn conflict sorted into a case and got its title, a religious-harassment account correctly got routed to HR with the case flagged, stopping and typing produced a Claude reply that used the spoken context</li>
+      </ul>
+      <div class="meta-row"><span class="tag status-parked">built on its own branch, switched off until a Vertex key, the rollout env var, and a privacy-policy update naming Google are all in place</span></div>
+      <div class="fit"><b>Still open:</b> never tried with a real microphone or person; hidden on mobile (the stage is hidden under 860px); the live site's own access gate is currently off, and live voice refuses every connection while that's true. <b>Source:</b> <code>STATUS.md</code>, 2026-12-21 entry ("Live voice is built into the manager app").</div>
     </div>
     </div>
   </details>
